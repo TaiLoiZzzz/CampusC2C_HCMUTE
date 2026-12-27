@@ -28,14 +28,16 @@ export function seedOrdersAndEvents(db, { students, listings, balances, trustSco
   let orderIdSeq = 0;
 
   // chon nguoi mua co chu y de network graph ra dung ty le lien khoa (dai cuong ~75%, chuyen nganh ~20%)
-  function pickBuyer(listing, minCredit = 0) {
+  // rieng credit_swap ko lay 3 nick demo (id<=4) de giu du >=5 credit test luc bao ve/demo
+  function pickBuyer(listing, minCredit = 0, excludeDemoForCredit = false) {
     const cross = listing.course.scope_type === "GENERAL" ? rand() < 0.75 : rand() < 0.20;
+    const baseFilter = (s) =>
+      s.id !== listing.seller_id && balances.get(s.id) >= minCredit && (!excludeDemoForCredit || s.id > 4);
     const pool = students.filter((s) =>
-      s.id !== listing.seller_id && balances.get(s.id) >= minCredit &&
-      (cross ? s.faculty_id !== listing.course.faculty_id : s.faculty_id === listing.course.faculty_id || !listing.course.faculty_id)
+      baseFilter(s) && (cross ? s.faculty_id !== listing.course.faculty_id : s.faculty_id === listing.course.faculty_id || !listing.course.faculty_id)
     );
     if (pool.length) return pick(pool);
-    return pick(students.filter((s) => s.id !== listing.seller_id && balances.get(s.id) >= minCredit)) || students.find((s) => s.id !== listing.seller_id);
+    return pick(students.filter(baseFilter)) || students.find((s) => s.id !== listing.seller_id);
   }
 
   // chon kenh thanh toan phai khop 100% voi trade_mode cua tin dang
@@ -55,7 +57,7 @@ export function seedOrdersAndEvents(db, { students, listings, balances, trustSco
     const spot = MEETUP_SPOTS.find((s) => s.id === spotId);
 
     let method = resolvePaymentMethod(listing, week);
-    let buyer = pickBuyer(listing, method === "CREDIT_SWAP" ? listing.price_credit : 0);
+    let buyer = pickBuyer(listing, method === "CREDIT_SWAP" ? listing.price_credit : 0, method === "CREDIT_SWAP");
     if (method === "CREDIT_SWAP" && balances.get(buyer.id) < listing.price_credit) {
       if (listing.trade_mode === "BOTH") method = "VND_QR";
       else throw new Error(`Insufficient Credit for CREDIT listing #${listing.id}`);
@@ -90,7 +92,8 @@ export function seedOrdersAndEvents(db, { students, listings, balances, trustSco
     } else if (cancelReason === "NO_SHOW") {
       confirmedAt = addHoursIso(createdAt, 1);
       paidAt = method === "VND_QR" || method === "CREDIT_SWAP" ? addHoursIso(createdAt, 1.1) : null;
-      const offender = rand() < 0.5 ? listing.seller_id : buyer.id;
+      // ko tru diem uy tin cua 3 nick demo de luc test demo van dep 100/100
+      const offender = buyer.id > 4 && rand() < 0.5 ? buyer.id : listing.seller_id;
       trustScores.set(offender, Math.max(0, trustScores.get(offender) - TRUST_RULES.NO_SHOW_PENALTY));
     }
 

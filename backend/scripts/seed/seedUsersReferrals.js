@@ -2,7 +2,11 @@
 import bcrypt from "bcryptjs";
 import { CREDIT_RULES, TRUST_RULES } from "../../src/config/constants.js";
 import { FACULTIES } from "../masterData.js";
-import { addHoursIso, isoAtWeek, randInt } from "./rng.js";
+import { START_MS, addHoursIso, isoAtMs, isoAtWeek, randInt } from "./rng.js";
+
+// signup trong ngay dau w01, referral trong 12h dau w01 de moi don tu ngay 1 tro di ko bi nguoc thoi gian ledger
+const signupAt = (idx) => isoAtMs(START_MS + idx * 60_000);
+const firstDayRefAt = (k) => isoAtMs(START_MS + (1 + (k % 10)) * 3600_000);
 
 const FIRST_NAMES = ["Nguyễn", "Trần", "Lê", "Phạm", "Huỳnh", "Hoàng", "Vũ", "Võ", "Đặng", "Bùi"];
 const MID_NAMES = ["Văn", "Thị", "Minh", "Hoàng", "Gia", "Anh", "Ngọc", "Quốc", "Thanh", "Nhật"];
@@ -36,7 +40,7 @@ export function seedUsersAndReferrals(db) {
       ? "Quản trị viên Hệ thống"
       : `${FIRST_NAMES[i % FIRST_NAMES.length]} ${MID_NAMES[(i * 3) % MID_NAMES.length]} ${LAST_NAMES[(i * 7) % LAST_NAMES.length]}`;
     const refCode = isAdmin ? "UTEADM01" : `UTE${facultyCode}${String(i).padStart(2, "0")}`;
-    const createdAt = isoAtWeek(1);
+    const createdAt = signupAt(i);
 
     insUser.run(
       i, email, isAdmin ? adminHash : studentHash, fullName, facultyId,
@@ -72,13 +76,13 @@ export function seedUsersAndReferrals(db) {
   const verifiedCountByReferrer = new Map();
   for (let k = 0; k < 50; k++) {
     const referrer = students[k % students.length];
-    const cAt = isoAtWeek(randInt(1, 16));
+    const cAt = k < 35 ? firstDayRefAt(k) : isoAtWeek(randInt(1, 16));
     if (k < 35) {
       const target = students[(k + 7) % students.length];
       const used = verifiedCountByReferrer.get(referrer.id) || 0;
       if (used < CREDIT_RULES.REFERRAL_CAP && referrer.id !== target.id) {
         const ip = `113.161.${randInt(10, 200)}.${randInt(10, 240)}`;
-        const vAt = addHoursIso(cAt, randInt(1, 12));
+        const vAt = addHoursIso(cAt, 1);
         insReferral.run(referrer.id, target.id, referrer.referral_code, ip, "EDU_VERIFIED", cAt, vAt);
         verifiedCountByReferrer.set(referrer.id, used + 1);
         recordLedger(referrer.id, null, "REFERRAL_BONUS", CREDIT_RULES.REFERRAL_BONUS, `Mời bạn #${target.id} xác thực .edu.vn`, vAt);

@@ -26,11 +26,12 @@ export function isoAtMs(ms) {
 }
 
 export function isoAtWeek(week1to20, offsetHours = 0) {
-  // cong them 0.1 ngay o dau de ko bi lui ra truoc moc START_MS luc tao event
-  const dayOffset = (week1to20 - 1) * 7 + 0.1 + rand() * 6.4;
+  // w1 bat dau tu sau ngay 1 (offset 1.2 ngay) de signup/referral/boost o ngay 0 luon dung truoc don hang
+  const minOffsetDays = week1to20 === 1 ? 1.2 : 0;
+  const dayOffset = (week1to20 - 1) * 7 + minOffsetDays + rand() * (6.5 - minOffsetDays);
   const maxAllowed = NOW_MS - 48 * 3600 * 1000; // chua lai 48h cuoi de don hoan tat ko bi don cung moc now
   const ms = Math.min(maxAllowed, START_MS + dayOffset * DAY_MS + offsetHours * 3600 * 1000);
-  return isoAtMs(Math.max(START_MS + 3600_000, ms));
+  return isoAtMs(Math.max(START_MS + DAY_MS, ms));
 }
 
 export function addHoursIso(baseIso, hours, allowFuture = false) {

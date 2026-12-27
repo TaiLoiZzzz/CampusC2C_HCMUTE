@@ -1,7 +1,7 @@
 // tao 100 tin rao vat du 3 loai (sach, dung cu, ghi chu) vs 4 che do gd + paid boost
 import { CREDIT_RULES } from "../../src/config/constants.js";
 import { COURSES } from "../masterData.js";
-import { addHoursIso, isoAtWeek, pick, rand, randInt } from "./rng.js";
+import { DAY_MS, START_MS, addHoursIso, isoAtMs, isoAtWeek, pick, rand, randInt } from "./rng.js";
 
 const EQUIP_TITLES = [
   "Máy tính Casio fx-580VN X",
@@ -42,7 +42,7 @@ export function seedListings(db, { students, balances, recordLedger }) {
         ? `Tài liệu ôn thi & ghi chú ${course.course_name} (${course.course_code})`
         : `Giáo trình ${course.course_name} (${course.course_code})`;
 
-    const createdAt = isoAtWeek(randInt(1, 16));
+    const createdAt = i <= 25 ? isoAtMs(START_MS + (15 + (i % 6)) * 3600_000) : isoAtWeek(randInt(1, 16)); // boost dat o cuoi ngay 0 (truoc moi don w1)
     let isBoosted = 0;
     let boostExp = null;
     if (i <= 25 && seller.id > 4 && balances.get(seller.id) >= CREDIT_RULES.PAID_BOOST_COST && rand() < 0.65) {
