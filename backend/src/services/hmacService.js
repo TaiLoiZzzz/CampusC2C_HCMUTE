@@ -34,8 +34,10 @@ export function signHandoverQrToken(order) {
 
 // xac minh chu ky qr luc nguoi mua quet nhan sach, het han hoac sua payload la tra null
 export function verifyHandoverQrToken(token) {
-  if (typeof token !== "string" || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
+  if (typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
   if (!verifyHmac(encoded, sig, process.env.QR_HMAC_SECRET)) return null;
   try {
     const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));

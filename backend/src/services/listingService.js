@@ -35,21 +35,40 @@ export function getListingDetail(db, slug) {
 
 // b5: dang tin moi, chan link pdf/zip, ep gia khop trade_mode va tru 1 luot free_post_quota
 export function createListing(db, userId, d) {
+  if (!d || typeof d !== "object") throw new AppError(400, "VALIDATION_ERROR", "Dữ liệu tin đăng không hợp lệ.");
+  const VALID_CATEGORIES = new Set(["TEXTBOOK", "EQUIPMENT", "NOTES"]);
+  const VALID_TRADE_MODES = new Set(["VND", "CREDIT", "BOTH", "BARTER"]);
+  if (!VALID_CATEGORIES.has(d.category) || !VALID_TRADE_MODES.has(d.trade_mode)) {
+    throw new AppError(400, "VALIDATION_ERROR", "Danh mục hoặc hình thức trao đổi không hợp lệ.");
+  }
+  const conditionPercent = Number(d.condition_percent);
+  if (!Number.isInteger(conditionPercent) || conditionPercent < 10 || conditionPercent > 100) {
+    throw new AppError(400, "VALIDATION_ERROR", "Độ mới sản phẩm phải từ 10 đến 100.");
+  }
+
   const imgInput = d.image_url ? String(d.image_url).trim() : "";
   if (!isValidImageUrl(imgInput)) {
     throw new AppError(400, "INVALID_FILE_TYPE", "Chỉ chấp nhận ảnh (.jpg/.png/.webp), không cho phép upload tệp .pdf hoặc file nén.");
   }
-  const titleClean = cleanText(d.title);
+  const titleClean = cleanText(d.title || "");
   if (titleClean.length < 5) {
     throw new AppError(400, "VALIDATION_ERROR", "Tiêu đề sản phẩm cần tối thiểu 5 ký tự.");
   }
-  if ((d.trade_mode === "VND" || d.trade_mode === "BOTH") && d.price_vnd <= 0) throw new AppError(400, "INVALID_PRICE", "Giá VND phải lớn hơn 0.");
-  if ((d.trade_mode === "CREDIT" || d.trade_mode === "BOTH") && d.price_credit <= 0) throw new AppError(400, "INVALID_PRICE", "Giá Credit phải lớn hơn 0.");
 
-  const priceVnd = d.trade_mode === "CREDIT" || d.trade_mode === "BARTER" ? 0 : d.price_vnd;
-  const priceCredit = d.trade_mode === "VND" || d.trade_mode === "BARTER" ? 0 : d.price_credit;
+  const rawVnd = d.price_vnd === undefined || d.price_vnd === null ? 0 : Number(d.price_vnd);
+  const rawCredit = d.price_credit === undefined || d.price_credit === null ? 0 : Number(d.price_credit);
+  if (!Number.isInteger(rawVnd) || rawVnd < 0 || !Number.isInteger(rawCredit) || rawCredit < 0) {
+    throw new AppError(400, "INVALID_PRICE", "Giá VND và Credit phải là số nguyên không âm.");
+  }
+  if ((d.trade_mode === "VND" || d.trade_mode === "BOTH") && rawVnd <= 0) throw new AppError(400, "INVALID_PRICE", "Giá VND phải lớn hơn 0.");
+  if ((d.trade_mode === "CREDIT" || d.trade_mode === "BOTH") && rawCredit <= 0) throw new AppError(400, "INVALID_PRICE", "Giá Credit phải lớn hơn 0.");
+
+  const priceVnd = d.trade_mode === "CREDIT" || d.trade_mode === "BARTER" ? 0 : rawVnd;
+  const priceCredit = d.trade_mode === "VND" || d.trade_mode === "BARTER" ? 0 : rawCredit;
 
   return runImmediateTx(db, () => {
+    const seller = userRepo.findById(db, userId);
+    if (!seller || seller.is_verified !== 1) throw new AppError(403, "EDU_NOT_VERIFIED", "Tài khoản chưa xác thực email .edu.vn.");
     const course = catalogRepo.findCourseById(db, d.course_id);
     const spot = catalogRepo.findActiveSpotById(db, d.preferred_spot_id);
     if (!course || !spot) throw new AppError(400, "INVALID_MASTER_DATA", "Mã học phần hoặc điểm hẹn không hợp lệ.");
@@ -57,8 +76,8 @@ export function createListing(db, userId, d) {
 
     return listingRepo.createAndAssignSlug(db, {
       sellerId: userId, courseId: d.course_id, courseCode: course.course_code, preferredSpotId: d.preferred_spot_id,
-      title: titleClean, description: cleanText(d.description), category: d.category,
-      conditionPercent: d.condition_percent, tradeMode: d.trade_mode, priceVnd, priceCredit,
+      title: titleClean, description: cleanText(d.description || ""), category: d.category,
+      conditionPercent, tradeMode: d.trade_mode, priceVnd, priceCredit,
       imageUrl: imgInput || `/images/sample-${d.category.toLowerCase()}.webp`, now: nowIso(),
     });
   });
