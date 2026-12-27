@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# SQLite runtime databases
+*.db
+*.db-wal
+*.db-shm
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+
+# Next.js / Build / Logs
+frontend/.next/
+out/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local step-by-step coding guides (keep local, do not push to GitHub)
+design/dot1_*.md
+design/dot2_*.md
+design/dot2/
