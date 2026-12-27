@@ -1,0 +1,34 @@
+export const COOKIE_NAME = "campus_c2c_token";
+
+export const CREDIT_RULES = {
+  SIGNUP_BONUS: 5,
+  REFERRAL_BONUS: 1,
+  REFERRAL_CAP: 10,
+  PAID_BOOST_COST: 5,
+  BOOST_DURATION_HOURS: 168,
+  DEFAULT_FREE_QUOTA: 3,
+};
+
+export const TRUST_RULES = {
+  INITIAL_SCORE: 100,
+  NO_SHOW_PENALTY: 15,
+};
+
+export const TTL_RULES = {
+  OTP_MINUTES: 10,
+  VIETQR_MINUTES: 15,
+  HANDOVER_QR_DAYS: 14,
+  JWT_DAYS: 7,
+};
+
+export const ALLOWED_PAYMENT_BY_TRADE_MODE = {
+  VND: ["VND_QR", "VND_CASH_MEETUP"],
+  CREDIT: ["CREDIT_SWAP"],
+  BOTH: ["VND_QR", "VND_CASH_MEETUP", "CREDIT_SWAP"],
+  BARTER: ["BARTER_1_1"],
+};
+
+export const VIETQR_SANDBOX_ACCOUNT = {
+  bank_bin: "970436",
+  account_no: "1029384756",
+};
