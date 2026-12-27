@@ -78,19 +78,19 @@ Toàn bộ tọa độ `(lat, lng)` dưới đây được đo trực tiếp t�
 
 ---
 
-## 4. Bộ Hằng số Quy tắc Kinh tế Nội sàn & Giao dịch
+## 4. Bộ Hằng số Quy tắc Kinh tế Nội sàn & Giao dịch *(Đã tinh gọn đồng bộ)*
 
 1. **Khởi tạo tài khoản xác thực `.edu.vn` (`STUDENT_VERIFIED`):**
-   - `free_post_quota = 3` *(lượt đăng tin miễn phí ban đầu)*.
-   - `credit_balance = 0` *(tránh tặng sẵn Credit đổi đồ khi chưa giao dịch thật)*.
-   - `trust_score = 100` *(thang `0–100`, trừ điểm khi bom kèo `NO_SHOW` hoặc vi phạm)*.
-2. **Tách biệt tài nguyên Viral Loop vs Sổ cái Credit (chống lạm phát điểm):**
-   - **Viral Loop (`?ref=...`):** Khi người được mời xác thực OTP `.edu.vn` thành công và không trùng IP spam (`EDU_VERIFIED`), người mời nhận **`+2 free_post_quota`** *(chỉ dùng để mở thêm lượt đăng bài, không quy đổi thành sách/tiền)*.
-   - **Credit Ledger (`credit_ledger` — append-only):** Chỉ phát sinh **`+credit`** khi hoàn tất bàn giao sách (`RELEASE`) và tiêu **`-credit`** khi khóa ký quỹ đổi sách (`ESCROW_LOCK`) hoặc mua đẩy tin (**`Paid Boost = 5 Credit`**, ghi nhận `BOOST_SPEND`).
-3. **Định giá & Ngưỡng An toàn Giao dịch:**
-   - **Đăng tin:** Trừ `1` vào `free_post_quota`, sản phẩm vật lý `quantity = 1`, `status = 'ACTIVE'` *(không cho upload PDF)*.
+   - `free_post_quota = 3` *(suất đăng tin miễn phí ban đầu)*.
+   - `credit_balance = 5` *(cấp `5 Credit` khuyến mãi tân thủ qua bút toán `SIGNUP_BONUS`, đủ trải nghiệm ngay 1 lần Đẩy tin `Paid Boost` hoặc đổi tài liệu nhỏ)*.
+   - `trust_score = 100` *(thang `0–100`, trừ điểm khi bom kèo `NO_SHOW`)*.
+2. **Quy tắc Credit, Viral Loop & Chống cày nick ảo (`credit_ledger` append-only):**
+   - **Viral Loop (`?ref=...`):** Khi người được mời xác thực OTP `.edu.vn` thành công và **khác IP** với người mời (`EDU_VERIFIED`), người mời nhận **`+1 Credit`** (`REFERRAL_BONUS`), **giới hạn trần tối đa `10 lượt/tài khoản`** để chống spam cày nick ảo lấy đồ thật. Trùng IP đáng ngờ bị đánh dấu `REJECTED_FRAUD` & ghi `audit_logs`.
+   - **Đẩy tin (`Paid Boost`):** Tốn **`5 Credit`** (`BOOST_SPEND`) để đưa tin lên top đầu trang mã học phần.
+   - **Giao dịch đổi chéo (`CREDIT_SWAP`):** Người mua bị khóa tạm (`ESCROW_LOCK -credit`) và chỉ cộng vào ví người bán (`RELEASE +credit`) khi cả hai gặp mặt **quét QR bàn giao** thành công.
+3. **Phương thức Giao dịch & Ngưỡng An toàn (`orders`):**
+   - Hỗ trợ: **`VND_QR`** (VietQR Sandbox giữ tiền hộ Escrow, **`TTL = 15 phút`**), **`VND_CASH_MEETUP`** (gặp 1–1 đưa tiền mặt trực tiếp rồi quét QR), **`CREDIT_SWAP`** (khóa/nhả Credit), và **`BARTER_1_1`** (đổi ngang). Mọi hình thức đều phải **đặt đơn trên Web trước** rồi mới gặp mặt quét QR (đạt chuẩn OECD 2025).
+   - **Đăng tin:** Trừ `1` vào `free_post_quota`, sản phẩm vật lý `quantity = 1`, `status = 'ACTIVE'` *(đã bỏ Chat nội bộ để tinh gọn; không cho upload PDF)*.
    - **Khóa nguyên tử đơn hàng:** `BEGIN IMMEDIATE` + `UPDATE listings SET status = 'RESERVED' WHERE id = ? AND status = 'ACTIVE'` *(nếu `changes === 0` trả `409 Conflict`)*.
-   - **Thời gian giữ chỗ thanh toán VietQR Sandbox:** `TTL = 15 phút`; quá hạn tự hủy (`EXPIRED_PAYMENT`) và nhả tin về `ACTIVE`.
    - **Chế tài bom kèo (`NO_SHOW`):** Hủy đơn, ghi bút toán `REFUND` nếu đã khóa Credit/tiền, trừ **`-15 trust_score`** vào bên vi phạm.
    - **Kiểm duyệt Admin tối giản:** 1 nút **`Ẩn / Gỡ tin`** chuyển `listings.status = 'HIDDEN'` và ghi 1 dòng vào `audit_logs`.
-

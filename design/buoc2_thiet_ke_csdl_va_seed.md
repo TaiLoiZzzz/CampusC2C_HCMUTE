@@ -1,6 +1,6 @@
 # Bước 2: Thiết kế Cơ sở Dữ liệu (12 Bảng SQLite) & Kịch bản Seed Data 20 Tuần
 
-Tài liệu thiết kế Bước 2 áp dụng phương pháp **3 bước Data Modelling** (Chaffey, 2009, p. 619), nguyên tắc **phân tách 3 tầng dữ liệu** ([TMDT_Chuong3.pdf](file:///E:/TMDTT/TMDT_Chuong3.pdf), slide 14 & 23) và tư duy **Design for Analysis (DFA)** (Chaffey, 2009, p. 704). Toàn bộ bảng và cột dưới đây liên kết trực tiếp với bộ danh mục ở [buoc1_master_data_hcmute.md](file:///E:/TMDTT/buoc1_master_data_hcmute.md) và sơ đồ [hinh_3.6_ERD.png](file:///E:/TMDTT/hinh_anh_thiet_ke/hinh_3.6_ERD.png).
+Tài liệu thiết kế Bước 2 áp dụng phương pháp **3 bước Data Modelling** (Chaffey, 2009, p. 619), nguyên tắc **phân tách 3 tầng dữ liệu** ([TMDT_Chuong3.pdf](file:///E:/TMDTT/docs/TMDT_Chuong3.pdf), slide 14 & 23) và tư duy **Design for Analysis (DFA)** (Chaffey, 2009, p. 704). Toàn bộ bảng và cột dưới đây liên kết trực tiếp với bộ danh mục ở [buoc1_master_data_hcmute.md](file:///E:/TMDTT/design/buoc1_master_data_hcmute.md) và sơ đồ [hinh_3.6_ERD.png](file:///E:/TMDTT/hinh_anh_thiet_ke/hinh_3.6_ERD.png).
 
 ---
 
@@ -17,7 +17,7 @@ Tài liệu thiết kế Bước 2 áp dụng phương pháp **3 bước Data Mo
 3. **Phòng thủ 2 lớp cho hàng độc bản `quantity = 1`:**
    - Lớp ứng dụng: `BEGIN IMMEDIATE` + `UPDATE listings SET status = 'RESERVED' WHERE id = ? AND status = 'ACTIVE'`.
    - Lớp DB: Đặt **Partial Unique Index** `idx_unique_completed_order_per_listing` trên `orders(listing_id) WHERE status = 'COMPLETED'` — cho phép 1 tin đăng có thể có nhiều đơn `CANCELLED` trong quá khứ nếu bị bom kèo/hết hạn, nhưng tuyệt đối không bao giờ có 2 đơn `COMPLETED`.
-4. **Bảo toàn toàn vẹn & đối soát:** Tin đăng vi phạm/bị gỡ dùng Soft-Delete (`status = 'HIDDEN'`); ví Credit dùng sổ cái `credit_ledger` chỉ ghi thêm (**append-only**). *(Lưu ý mở rộng: Khi cài đặt tính năng Chat nội bộ ở Bước 4/Giai đoạn 2, có thể bổ sung thêm 1 bảng phụ nhẹ `chat_messages` mà không ảnh hưởng cấu trúc 12 bảng lõi này).*
+4. **Bảo toàn toàn vẹn, đối soát & tinh gọn phạm vi:** Tin đăng bị ẩn/gỡ dùng Soft-Delete (`status = 'HIDDEN'`); ví Credit dùng sổ cái `credit_ledger` chỉ ghi thêm (**append-only**). Đã chốt bỏ tính năng Chat nội bộ để giữ gọn trọn vẹn trong đúng **12 bảng cốt lõi** khớp với sơ đồ [hinh_3.6_ERD.png](file:///E:/TMDTT/hinh_anh_thiet_ke/hinh_3.6_ERD.png).
 
 ---
 
@@ -67,8 +67,8 @@ Tài liệu thiết kế Bước 2 áp dụng phương pháp **3 bước Data Mo
 | `is_verified` | `INTEGER` | `NOT NULL DEFAULT 0 CHECK(is_verified IN (0,1))` | `1`: Đã xác thực OTP `.edu.vn` |
 | `otp_code_hash` | `TEXT` | `NULL` | Mã OTP băm tạm thời |
 | `otp_expires_at` | `TEXT` | `NULL` | Hạn hiệu lực OTP |
-| `free_post_quota` | `INTEGER` | `NOT NULL DEFAULT 3 CHECK(free_post_quota >= 0)` | Suất đăng tin miễn phí (tăng nhờ Viral Loop) |
-| `credit_balance` | `INTEGER` | `NOT NULL DEFAULT 0 CHECK(credit_balance >= 0)` | Số dư Credit đổi đồ (khớp `SUM(credit_ledger)`) |
+| `free_post_quota` | `INTEGER` | `NOT NULL DEFAULT 3 CHECK(free_post_quota >= 0)` | Suất đăng tin miễn phí ban đầu |
+| `credit_balance` | `INTEGER` | `NOT NULL DEFAULT 5 CHECK(credit_balance >= 0)` | Khởi tạo `5 Credit` tân thủ qua `SIGNUP_BONUS` (khớp `SUM(credit_ledger)`) |
 | `trust_score` | `INTEGER` | `NOT NULL DEFAULT 100 CHECK(trust_score BETWEEN 0 AND 100)` | Điểm uy tín (trừ `15` nếu `NO_SHOW`) |
 | `referral_code` | `TEXT` | `UNIQUE NOT NULL` | Mã mời bạn cùng khoa (`?ref=...`) |
 | `created_at` | `TEXT` | `NOT NULL` | Thời điểm tạo tài khoản |
@@ -110,11 +110,11 @@ Tài liệu thiết kế Bước 2 áp dụng phương pháp **3 bước Data Mo
 | `seller_id` | `INTEGER` | `NOT NULL FK -> users(id)` | Người bán (phi chuẩn hóa tăng tốc BI) |
 | `meetup_spot_id` | `INTEGER` | `NOT NULL FK -> meetup_spots(id)` | Điểm hẹn đã chốt |
 | `scheduled_meetup_at` | `TEXT` | `NOT NULL` | Khung giờ hẹn gặp |
-| `payment_method` | `TEXT` | `NOT NULL CHECK(payment_method IN ('VND_QR','CREDIT_SWAP','BARTER_1_1'))` | Phương thức thanh toán/đổi |
+| `payment_method` | `TEXT` | `NOT NULL CHECK(payment_method IN ('VND_QR','VND_CASH_MEETUP','CREDIT_SWAP','BARTER_1_1'))` | `VND_QR` (VietQR giữ hộ 15p), `VND_CASH_MEETUP` (gặp 1-1 trả tiền mặt), `CREDIT_SWAP`, `BARTER_1_1` |
 | `amount_vnd` | `INTEGER` | `NOT NULL DEFAULT 0 CHECK(amount_vnd >= 0)` | Số tiền VND (server tự tính) |
 | `amount_credit` | `INTEGER` | `NOT NULL DEFAULT 0 CHECK(amount_credit >= 0)` | Số Credit khóa ký quỹ |
 | `status` | `TEXT` | `NOT NULL CHECK(status IN ('PENDING','CONFIRMED','PAID_ESCROW','MEETUP_SCHEDULED','COMPLETED','CANCELLED','DISPUTED'))` | State Machine đơn hàng |
-| `cancel_reason` | `TEXT` | `NULL` | `STOCK_RACE`, `EXPIRED_PAYMENT`, `NO_SHOW`, `CONDITION_MISMATCH`, `ADMIN_HIDDEN` |
+| `cancel_reason` | `TEXT` | `NULL` | `STOCK_RACE`, `EXPIRED_PAYMENT`, `NO_SHOW`, `CONDITION_MISMATCH`, `USER_CANCEL`, `ADMIN_HIDDEN` |
 | `handover_qr_token` | `TEXT` | `NULL` | Payload/chữ ký HMAC cho QR bàn giao |
 | `utm_source` | `TEXT` | `NULL` | Kênh tiếp thị tạo đơn |
 | `utm_medium` | `TEXT` | `NULL` | Phương tiện tiếp thị |
@@ -145,9 +145,9 @@ Tài liệu thiết kế Bước 2 áp dụng phương pháp **3 bước Data Mo
 | :--- | :--- | :--- | :--- |
 | `id` | `INTEGER` | `PK AUTOINCREMENT` | Mã bút toán |
 | `user_id` | `INTEGER` | `NOT NULL FK -> users(id)` | Chủ tài khoản Credit |
-| `order_id` | `INTEGER` | `FK -> orders(id)` *(Nullable)* | `NULL` nếu là chi mua `BOOST_SPEND` |
-| `entry_type` | `TEXT` | `NOT NULL CHECK(entry_type IN ('ESCROW_LOCK','RELEASE','REFUND','BOOST_SPEND'))` | Loại bút toán |
-| `delta_credit` | `INTEGER` | `NOT NULL CHECK(delta_credit != 0)` | Lượng tăng (`+`) hoặc giảm (`-`) |
+| `order_id` | `INTEGER` | `FK -> orders(id)` *(Nullable)* | `NULL` nếu là `SIGNUP_BONUS`, `REFERRAL_BONUS` hoặc `BOOST_SPEND` |
+| `entry_type` | `TEXT` | `NOT NULL CHECK(entry_type IN ('SIGNUP_BONUS','REFERRAL_BONUS','ESCROW_LOCK','RELEASE','REFUND','BOOST_SPEND'))` | Loại bút toán (đảm bảo `credit_balance == SUM(delta_credit)`) |
+| `delta_credit` | `INTEGER` | `NOT NULL CHECK(delta_credit != 0)` | Lượng tăng (`+5` khởi tạo, `+1` mời bạn, `+giá` bán) hoặc giảm (`-5` Boost, `-giá` mua) |
 | `balance_after` | `INTEGER` | `NOT NULL CHECK(balance_after >= 0)` | Số dư ngay sau bút toán |
 | `note` | `TEXT` | `NULL` | Diễn giải đối soát |
 | `created_at` | `TEXT` | `NOT NULL` | Thời điểm ghi sổ |
@@ -212,7 +212,7 @@ Tài liệu thiết kế Bước 2 áp dụng phương pháp **3 bước Data Mo
 
 ## 3. Kiểm tra chéo theo *Design for Analysis (DFA)*
 
-Bảng đối soát bảo đảm 12 bảng cung cấp đủ dữ liệu trực tiếp cho **5 biểu đồ BI** và **6 nhóm KPI** (theo [TMDT_Chuong3.pdf](file:///E:/TMDTT/TMDT_Chuong3.pdf), slide 26–31):
+Bảng đối soát bảo đảm 12 bảng cung cấp đủ dữ liệu trực tiếp cho **5 biểu đồ BI** và **6 nhóm KPI** (theo [TMDT_Chuong3.pdf](file:///E:/TMDTT/docs/TMDT_Chuong3.pdf), slide 26–31):
 
 | Biểu đồ / Nhóm KPI (Chương 6) | Bảng & Cột SQLite sử dụng | Logic Truy vấn / Công thức |
 | :--- | :--- | :--- |
@@ -234,7 +234,7 @@ Bảng đối soát bảo đảm 12 bảng cung cấp đủ dữ liệu trực t
   - `faculties`: **5 Khoa**; `courses`: **30 Học phần**; `meetup_spots`: **7 Điểm hẹn** (lấy chuẩn từ Bước 1).
   - `users`: **40 tài khoản** (`39` sinh viên trải đều 5 Khoa + `1` tài khoản Admin `@hcmute.edu.vn`).
   - `listings`: **~100 tin đăng** (`~65%` `TEXTBOOK`, `~20%` `EQUIPMENT`, `~15%` `NOTES`; giữ lại khoảng `30–35` tin `ACTIVE` để dùng khi Demo).
-  - `orders`: **~400 đơn hàng** (trải đều qua 20 tuần, gồm `COMPLETED`, `CANCELLED`, và vài đơn đang xử lý ở Tuần 20).
+  - `orders`: **~400 đơn hàng** (trải đều qua 20 tuần, gồm đủ `VND_QR`, `VND_CASH_MEETUP`, `CREDIT_SWAP`, `COMPLETED`, `CANCELLED` và vài đơn mới ở Tuần 20).
   - `events`: **~6.500+ log hành vi** gắn chặt `session_id`, `utm_source` (`organic_seo`, `fb_khoa`, `viral_loop`, `direct`) và `device_type` (`mobile` ~65%, `desktop` ~32%, `tablet` ~3%).
   - `referrals`: **~50 lượt mời**, `reviews`: **~240–280 đánh giá**, `audit_logs`: **~30 sự kiện an toàn**.
 
@@ -248,7 +248,7 @@ Bảng đối soát bảo đảm 12 bảng cung cấp đủ dữ liệu trực t
 2. **Tính nhất quán dữ liệu & Phễu (`Consistency`):**
    - Trong mỗi phiên `session_id`, tỷ lệ đi qua 5 bước luôn giảm dần chặt chẽ: `page_view` (100%) $\rightarrow$ `product_view` (~50%) $\rightarrow$ `initiate_trade` (~15%) $\rightarrow$ `begin_checkout` (~9.5%) $\rightarrow$ `purchase` (~5.5–6.5%).
    - Mốc thời gian đơn hàng thỏa mãn `created_at <= confirmed_at <= paid_at <= completed_at`.
-   - Mỗi tin đăng chỉ có tối đa 1 đơn `COMPLETED` (và tin đó đổi sang `SOLD`); `users.credit_balance` luôn khớp chính xác `SUM(credit_ledger.delta_credit)`.
+   - Mỗi tin đăng chỉ có tối đa 1 đơn `COMPLETED` (và tin đó đổi sang `SOLD`); `users.credit_balance` luôn khớp chính xác `SUM(credit_ledger.delta_credit)` (bao gồm cả `SIGNUP_BONUS +5`, `REFERRAL_BONUS +1`, `BOOST_SPEND -5`, `ESCROW_LOCK`, `RELEASE`, `REFUND`).
 3. **Tín hiệu Network Graph & Campus Map:**
    - **Liên khoa:** ~75% đơn hàng của môn `GENERAL` diễn ra giữa 2 sinh viên **khác Khoa**; ~80% đơn hàng của môn `MAJOR` diễn ra **cùng Khoa**.
    - **Điểm hẹn (`NO_SHOW` đối chứng):** Đơn hẹn tại `CAMPUS_SAFE` (*Thư viện Khu A, Trước Tòa Trung tâm, Khu A*) đạt tỷ lệ thành công **~90%** (`NO_SHOW` chỉ ~6–7%); `DORM` đạt **~84%**; còn 3 điểm `OUTER_GATE` (*Cổng chính, Cổng Khu B, Cổng Khu C*) có tỷ lệ **`NO_SHOW ~25–30%`**.
@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS users (
   otp_code_hash TEXT,
   otp_expires_at TEXT,
   free_post_quota INTEGER NOT NULL DEFAULT 3 CHECK (free_post_quota >= 0),
-  credit_balance INTEGER NOT NULL DEFAULT 0 CHECK (credit_balance >= 0),
+  credit_balance INTEGER NOT NULL DEFAULT 5 CHECK (credit_balance >= 0),
   trust_score INTEGER NOT NULL DEFAULT 100 CHECK (trust_score BETWEEN 0 AND 100),
   referral_code TEXT NOT NULL UNIQUE,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
@@ -347,7 +347,7 @@ CREATE TABLE IF NOT EXISTS orders (
   seller_id INTEGER NOT NULL REFERENCES users(id),
   meetup_spot_id INTEGER NOT NULL REFERENCES meetup_spots(id),
   scheduled_meetup_at TEXT NOT NULL,
-  payment_method TEXT NOT NULL CHECK (payment_method IN ('VND_QR', 'CREDIT_SWAP', 'BARTER_1_1')),
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('VND_QR', 'VND_CASH_MEETUP', 'CREDIT_SWAP', 'BARTER_1_1')),
   amount_vnd INTEGER NOT NULL DEFAULT 0 CHECK (amount_vnd >= 0),
   amount_credit INTEGER NOT NULL DEFAULT 0 CHECK (amount_credit >= 0),
   status TEXT NOT NULL CHECK (status IN ('PENDING', 'CONFIRMED', 'PAID_ESCROW', 'MEETUP_SCHEDULED', 'COMPLETED', 'CANCELLED', 'DISPUTED')),
@@ -385,7 +385,7 @@ CREATE TABLE IF NOT EXISTS credit_ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
   order_id INTEGER REFERENCES orders(id),
-  entry_type TEXT NOT NULL CHECK (entry_type IN ('ESCROW_LOCK', 'RELEASE', 'REFUND', 'BOOST_SPEND')),
+  entry_type TEXT NOT NULL CHECK (entry_type IN ('SIGNUP_BONUS', 'REFERRAL_BONUS', 'ESCROW_LOCK', 'RELEASE', 'REFUND', 'BOOST_SPEND')),
   delta_credit INTEGER NOT NULL CHECK (delta_credit != 0),
   balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
   note TEXT,
