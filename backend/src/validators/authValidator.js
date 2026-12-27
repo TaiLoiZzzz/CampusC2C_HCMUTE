@@ -4,7 +4,7 @@ import { cleanText } from "../middleware/sanitize.js";
 // schema dang ky sv, loc xss full_name truoc roi moi check min len
 export const registerSchema = z.object({
   email: z.string().trim().min(5).max(120),
-  password: z.string().min(6).max(100),
+  password: z.string().min(6).max(72).refine((v) => Buffer.byteLength(v, "utf8") <= 72, "Mật khẩu tối đa 72 bytes."),
   full_name: z.string().transform(cleanText).pipe(z.string().min(2).max(80)),
   faculty_id: z.coerce.number().int().min(1).max(5),
   ref_code: z.string().trim().max(24).optional().nullable(),

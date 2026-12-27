@@ -32,15 +32,20 @@ export function createUnverified(db, { email, passwordHash, fullName, facultyId,
   return Number(info.lastInsertRowid);
 }
 
-// cho sv dang ky lai neu truoc do chua verify otp xong
+// cho sv dang ky lai neu truoc do chua verify otp xong (chi update khi is_verified = 0)
 export function updatePendingRegistration(db, id, { passwordHash, fullName, facultyId, otpHash, otpExp }) {
-  db.prepare("UPDATE users SET password_hash = ?, full_name = ?, faculty_id = ?, otp_code_hash = ?, otp_expires_at = ? WHERE id = ?")
-    .run(passwordHash, fullName, facultyId, otpHash, otpExp, id);
+  return db.prepare("UPDATE users SET password_hash = ?, full_name = ?, faculty_id = ?, otp_code_hash = ?, otp_expires_at = ? WHERE id = ? AND is_verified = 0")
+    .run(passwordHash, fullName, facultyId, otpHash, otpExp, id).changes > 0;
 }
 
 // verify xong xoa luon otp hash cho khoi bi dung lai
 export function markVerified(db, id) {
   db.prepare("UPDATE users SET is_verified = 1, otp_code_hash = NULL, otp_expires_at = NULL WHERE id = ?").run(id);
+}
+
+// huy otp khi nhap sai qua so lan cho phep hoac het han
+export function clearOtp(db, id) {
+  db.prepare("UPDATE users SET otp_code_hash = NULL, otp_expires_at = NULL WHERE id = ?").run(id);
 }
 
 // tru 1 luot dang free ngay trong sql, het luot thi changes = 0
