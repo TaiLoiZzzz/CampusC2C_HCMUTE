@@ -117,8 +117,8 @@ flowchart TD
 | `CONFIRMED` | Webhook VietQR hợp lệ / Đã khóa Credit | **`PAID_ESCROW`** $\rightarrow$ **`MEETUP_SCHEDULED`** | `Gateway / Server` | Verify HMAC + `idempotency_key` (`payment_transactions = 'SUCCESS'`); ghi `paid_at`; sinh `handover_qr_token` ký HMAC để sẵn sàng bàn giao. |
 | `MEETUP_SCHEDULED` | Gặp 1–1 quét QR bàn giao thành công | **`COMPLETED`** | `Student` (Mua quét) | Verify `handover_qr_token`; ghi `completed_at`; cập nhật `listings.status = 'SOLD'`; ghi `RELEASE (+credit)` nếu là `CREDIT_SWAP`; mở form `reviews`. |
 | `CONFIRMED` / `PAID_ESCROW` / `MEETUP_SCHEDULED` | Bom kèo không tới điểm hẹn (`NO_SHOW`) | **`CANCELLED`** | `Student / Admin` | Đặt `cancel_reason = 'NO_SHOW'`; ghi `REFUND` vào `credit_ledger` / đánh dấu `REFUNDED` cho VietQR; mở lại `listings.status = 'ACTIVE'`; **trừ `-15 trust_score`** bên vi phạm. |
-| `MEETUP_SCHEDULED` | Sách sai mô tả tại điểm hẹn | **`DISPUTED`** | `Student` (Mua) | Đặt `cancel_reason = 'CONDITION_MISMATCH'`; đóng băng tiền/Credit giữ nguyên chờ Admin phân xử (`COMPLETED` hoặc `CANCELLED` + `REFUND`). |
-| `PENDING` / `MEETUP_SCHEDULED` | Admin ẩn tin vi phạm | **`CANCELLED`** | `Admin` | `listings.status = 'HIDDEN'`; hủy đơn dở dang (`cancel_reason = 'ADMIN_HIDDEN'`), hoàn ký quỹ nếu có và ghi `audit_logs` (`LISTING_HIDDEN`). |
+| `MEETUP_SCHEDULED` | Sách sai mô tả tại điểm hẹn | **`DISPUTED`** | `Student` (Mua) | Đặt `cancel_reason = 'CONDITION_MISMATCH'`; đóng băng tiền/Credit giữ nguyên chờ Admin phân xử (`COMPLETED` hoặc `CANCELLED` + hoàn tiền `REFUNDED` / `REFUND`). |
+| `PENDING` / `CONFIRMED` / `PAID_ESCROW` / `MEETUP_SCHEDULED` | Admin ẩn tin vi phạm | **`CANCELLED`** | `Admin` | `listings.status = 'HIDDEN'`; hủy đơn dở dang (`cancel_reason = 'ADMIN_HIDDEN'`), đánh dấu `REFUNDED` / hoàn `REFUND` nếu đã ký quỹ và ghi `audit_logs` (`LISTING_HIDDEN`). |
 
 ### Mã Mermaid cho `Hình 3.3` *(Lưu file: `hinh_3.3_sequence.png`)*
 `Caption dưới hình: Hình 3.3. Sơ đồ Tuần tự (Sequence Diagram) đặt đơn giữ hàng độc bản (quantity = 1) và thanh toán/ký quỹ.`
@@ -167,19 +167,19 @@ stateDiagram-v2
   [*] --> PENDING : Dat giu hang (quantity = 1)
 
   PENDING --> CONFIRMED : Nguoi ban duyet lich
-  PENDING --> CANCELLED : Het han 15p VND_QR (EXPIRED_PAYMENT)
+  PENDING --> CANCELLED : Het han 15p VND_QR (EXPIRED_PAYMENT) hoac Admin an tin
 
   CONFIRMED --> PAID_ESCROW : VietQR hop le hoac Khoa Credit
   CONFIRMED --> MEETUP_SCHEDULED : Tra tien mat 1-1 (VND_CASH_MEETUP)
   PAID_ESCROW --> MEETUP_SCHEDULED : Sinh PDF va QR Ban giao HMAC
 
   MEETUP_SCHEDULED --> COMPLETED : Quet QR ban giao tai diem hen
-  MEETUP_SCHEDULED --> CANCELLED : Bom keo (NO_SHOW -15 trust_score)
+  MEETUP_SCHEDULED --> CANCELLED : Bom keo (NO_SHOW -> REFUNDED, -15 trust_score) / Admin an tin
   MEETUP_SCHEDULED --> DISPUTED : Sai mo ta sach (CONDITION_MISMATCH)
 
-  PAID_ESCROW --> CANCELLED : Admin an tin hoac Bom keo (REFUND)
+  PAID_ESCROW --> CANCELLED : Admin an tin hoac Bom keo (REFUNDED / REFUND)
   DISPUTED --> COMPLETED : Admin duyet giao dich hop le
-  DISPUTED --> CANCELLED : Admin hoan tien va mo lai tin
+  DISPUTED --> CANCELLED : Admin hoan tien (REFUNDED / REFUND) va mo lai tin
 
   COMPLETED --> [*]
   CANCELLED --> [*]
