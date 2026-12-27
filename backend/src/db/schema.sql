@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS meetup_spots (
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  -- ep cung duoi .edu.vn ngay o tang db luon cho chac
   email TEXT NOT NULL UNIQUE CHECK (email LIKE '%.edu.vn'),
   password_hash TEXT NOT NULL,
   full_name TEXT NOT NULL,
@@ -63,6 +64,7 @@ CREATE TABLE IF NOT EXISTS listings (
   trade_mode TEXT NOT NULL CHECK (trade_mode IN ('VND', 'CREDIT', 'BOTH', 'BARTER')),
   price_vnd INTEGER NOT NULL DEFAULT 0 CHECK (price_vnd >= 0),
   price_credit INTEGER NOT NULL DEFAULT 0 CHECK (price_credit >= 0),
+  -- hang c2c doc ban nen khoa sl = 1
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity = 1),
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'RESERVED', 'SOLD', 'HIDDEN')),
   is_boosted INTEGER NOT NULL DEFAULT 0 CHECK (is_boosted IN (0, 1)),
@@ -99,9 +101,11 @@ CREATE TABLE IF NOT EXISTS orders (
   confirmed_at TEXT,
   paid_at TEXT,
   completed_at TEXT,
+  -- ko cho tu dat mua tin cua chinh minh
   CHECK (buyer_id != seller_id)
 );
 
+-- cam 1 tin ban thanh cong 2 lan (luoi bao ve cuoi o db)
 CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_completed_order_per_listing
   ON orders(listing_id) WHERE status = 'COMPLETED';
 
@@ -109,6 +113,7 @@ CREATE TABLE IF NOT EXISTS payment_transactions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id),
   gateway TEXT NOT NULL CHECK (gateway IN ('VIETQR_SANDBOX', 'CREDIT_INTERNAL')),
+  -- key chong webhook goi trung bi cong tien 2 lan
   idempotency_key TEXT NOT NULL UNIQUE,
   gateway_txn_id TEXT,
   amount_vnd INTEGER NOT NULL DEFAULT 0 CHECK (amount_vnd >= 0),
@@ -118,6 +123,7 @@ CREATE TABLE IF NOT EXISTS payment_transactions (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
+-- so cai credit chi insert them dong chu ko sua/xoa (de doi soat)
 CREATE TABLE IF NOT EXISTS credit_ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),

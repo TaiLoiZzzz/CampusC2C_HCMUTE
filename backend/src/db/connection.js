@@ -1,3 +1,4 @@
+// mo ket noi sqlite dung chung cho ca backend vs may file script
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,10 +12,11 @@ const dbFile = path.resolve(backendRoot, process.env.DB_PATH || "./data/campus_c
 let dbInstance = null;
 
 export function getDb() {
-  if (dbInstance) return dbInstance;
+  if (dbInstance) return dbInstance; // xai lai conn cu cho do ton
 
   fs.mkdirSync(path.dirname(dbFile), { recursive: true });
   const db = new Database(dbFile);
+  // phai bat may cai pragma nay luc mo db ko la mat fk voi hay bi loi lock sqlite
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");

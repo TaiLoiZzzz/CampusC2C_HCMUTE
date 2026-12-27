@@ -1,3 +1,6 @@
+// data cung cho 5 khoa, 30 mon vs 7 cho hen quanh truong spkt
+
+// 5 khoa chinh trong pham vi do an
 export const FACULTIES = [
   { id: 1, code: "FIT", name: "Khoa Công nghệ Thông tin", slug: "cong-nghe-thong-tin" },
   { id: 2, code: "FME", name: "Khoa Cơ khí", slug: "co-khi" },
@@ -6,6 +9,8 @@ export const FACULTIES = [
   { id: 5, code: "FCE", name: "Khoa Xây dựng", slug: "xay-dung" },
 ];
 
+// 10 mon dai cuong de faculty_id=null cho sv cac khoa mua ban cheo nhau dc (nuoi network graph)
+// 20 mon sau la chuyen nganh chia cho 5 khoa
 export const COURSES = [
   { id: 1, course_code: "MATH132401", course_name: "Toán 1 (Toán cao cấp A1 / Giải tích)", credits: 3, slug: "math132401-toan-1", scope_type: "GENERAL", faculty_id: null },
   { id: 2, course_code: "MATH132501", course_name: "Toán 2 (Giải tích nhiều biến)", credits: 3, slug: "math132501-toan-2", scope_type: "GENERAL", faculty_id: null },
@@ -39,6 +44,8 @@ export const COURSES = [
   { id: 30, course_code: "RCST240617", course_name: "Kết cấu bê tông cốt thép", credits: 4, slug: "rcst240617-ket-cau-be-tong-cot-thep", scope_type: "MAJOR", faculty_id: 5 },
 ];
 
+// 7 diem hen lay toa do that tren gg map quanh hcmute
+// chia 3 zone de dashboard bi soi dc ty le bom keo giua trong truong vs cong ngoai
 export const MEETUP_SPOTS = [
   { id: 1, code: "MAIN_GATE", name: "Cổng chính HCMUTE (Đ. Võ Văn Ngân)", lat: 10.849970, lng: 106.771598, zone_type: "OUTER_GATE", is_active: 1 },
   { id: 2, code: "CENTRAL_HALL", name: "Trước Tòa nhà Khu Trung tâm", lat: 10.850760, lng: 106.771891, zone_type: "CAMPUS_SAFE", is_active: 1 },
