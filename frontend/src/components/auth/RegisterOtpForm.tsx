@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, KeyRound, Mail, ShieldAlert, Sparkles } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
+import { getSafeReturnUrl } from "@/lib/safeRedirect";
 import { captureAttributionFromUrl } from "@/lib/utmTracker";
 import { isEduVnEmail } from "@/lib/validators";
 import { useAuth } from "@/providers/AuthProvider";
@@ -117,8 +118,7 @@ export function RegisterOtpForm() {
         }),
       });
       await refreshAuth();
-      const returnUrl = searchParams.get("returnUrl");
-      router.push(returnUrl && returnUrl.startsWith("/") ? returnUrl : "/tai-khoan");
+      router.push(getSafeReturnUrl(searchParams.get("returnUrl")) ?? "/tai-khoan");
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorMsg(err.message);

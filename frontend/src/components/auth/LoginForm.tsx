@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn, ShieldAlert } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
+import { getSafeReturnUrl } from "@/lib/safeRedirect";
 import { useAuth } from "@/providers/AuthProvider";
 import type { UserPublic } from "@/types";
 
@@ -34,8 +35,8 @@ export function LoginForm() {
         }),
       });
       await refreshAuth();
-      const returnUrl = searchParams.get("returnUrl");
-      if (returnUrl && returnUrl.startsWith("/")) {
+      const returnUrl = getSafeReturnUrl(searchParams.get("returnUrl"));
+      if (returnUrl) {
         router.push(returnUrl);
       } else if (data.user.role === "ADMIN") {
         router.push("/admin/dashboard");
