@@ -55,14 +55,14 @@ export function ReviewForm({ orderId }: ReviewFormProps) {
     return (
       <div className="flex items-center gap-2.5 rounded-[14px] border border-[#BBF7D0] bg-[#DCFCE7] p-4 text-sm font-semibold text-[#166534]">
         <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-        Bạn đã hoàn tất đánh giá CSAT/NPS cho đơn hàng này. Cảm ơn đóng góp của bạn!
+        Cảm ơn bạn đã gửi đánh giá cho giao dịch này!
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded-[14px] border border-[#E2E8F0] bg-white p-5">
-      <h2 className="text-lg font-semibold text-[#0F172A]">Đánh giá trải nghiệm giao dịch (CSAT & NPS)</h2>
+      <h2 className="text-lg font-semibold text-[#0F172A]">Đánh giá người bán & giao dịch</h2>
 
       {errorMsg ? (
         <p role="alert" className="rounded-[10px] bg-[#FEE2E2] p-3 text-xs font-medium text-[#B91C1C]">
@@ -72,7 +72,7 @@ export function ReviewForm({ orderId }: ReviewFormProps) {
 
       <div>
         <span className="mb-2 block text-sm font-semibold text-[#0F172A]">
-          Mức độ hài lòng (CSAT: {csat}/5 sao)
+          Mức độ hài lòng ({csat}/5 sao)
         </span>
         <div className="flex flex-wrap gap-2">
           {[1, 2, 3, 4, 5].map((score) => (
@@ -95,7 +95,7 @@ export function ReviewForm({ orderId }: ReviewFormProps) {
 
       <div>
         <label htmlFor="nps-score" className="mb-2 block text-sm font-semibold text-[#0F172A]">
-          Mức độ sẵn sàng giới thiệu sàn cho bạn bè (NPS: {nps}/10)
+          Mức độ sẵn sàng giới thiệu sàn cho bạn bè ({nps}/10 điểm)
         </label>
         <div className="flex flex-wrap gap-1.5">
           {Array.from({ length: 11 }, (_, i) => i).map((val) => (
@@ -135,7 +135,7 @@ export function ReviewForm({ orderId }: ReviewFormProps) {
         disabled={submitting}
         className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[#005A9C] px-5 text-sm font-semibold text-white transition hover:bg-[#004477] disabled:opacity-60"
       >
-        {submitting ? "Đang gửi..." : "Gửi đánh giá CSAT/NPS"}
+        {submitting ? "Đang gửi..." : "Gửi đánh giá"}
       </button>
     </form>
   );

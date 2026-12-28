@@ -15,10 +15,10 @@ const STATUS_TABS: { value: "" | OrderStatus; label: string }[] = [
   { value: "", label: "Tất cả" },
   { value: "PENDING", label: "Chờ xử lý" },
   { value: "CONFIRMED", label: "Đã duyệt lịch" },
-  { value: "PAID_ESCROW", label: "Đã ký quỹ" },
-  { value: "MEETUP_SCHEDULED", label: "Chờ giao QR" },
+  { value: "PAID_ESCROW", label: "Đã thanh toán" },
+  { value: "MEETUP_SCHEDULED", label: "Chờ gặp & quét QR" },
   { value: "COMPLETED", label: "Hoàn tất" },
-  { value: "DISPUTED", label: "Tranh chấp" },
+  { value: "DISPUTED", label: "Đang hỗ trợ" },
   { value: "CANCELLED", label: "Đã hủy" },
 ];
 
@@ -47,10 +47,10 @@ export function OrdersListView() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-[#0F172A]">
             <ShoppingBag className="h-6 w-6 text-[#005A9C]" aria-hidden="true" />
-            Quản lý Đơn hàng O2O
+            Đơn hàng của tôi
           </h1>
           <p className="mt-1 text-sm text-[#475569]">
-            Theo dõi trạng thái ký quỹ, tải biên nhận PDF HMAC và quét QR bàn giao tại điểm hẹn.
+            Theo dõi trạng thái thanh toán, tải biên nhận PDF và quét QR xác nhận khi gặp mặt tại trường.
           </p>
         </div>
 

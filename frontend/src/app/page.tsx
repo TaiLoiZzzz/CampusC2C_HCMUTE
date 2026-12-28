@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Chợ Giáo trình & Dụng cụ Sinh viên HCMUTE (.edu.vn)",
   description:
-    "Tìm kiếm, trao đổi giáo trình và dụng cụ thực hành theo 30 mã học phần HCMUTE. Khóa đơn độc bản quantity = 1, giao nhận trực tiếp tại 7 điểm hẹn campus.",
+    "Tìm kiếm, trao đổi giáo trình và dụng cụ thực hành theo 30 môn học HCMUTE. Mỗi tin bán một sản phẩm chính chủ, giao nhận trực tiếp tại 7 điểm hẹn campus.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -83,7 +83,7 @@ export default async function HomePage({
               Giáo trình & Dụng cụ Thực hành Chính chủ HCMUTE
             </h1>
             <p className="mt-1.5 text-sm leading-6 text-slate-100">
-              Chuẩn hóa theo 5 Khoa và 30 Mã học phần. Khóa đơn độc bản <code className="font-mono">quantity = 1</code>, thanh toán VietQR Sandbox / Credit và quét QR HMAC tại 7 điểm hẹn campus.
+              Trao đổi sách và dụng cụ thực hành theo 5 Khoa, 30 học phần HCMUTE. Hỗ trợ thanh toán VietQR, tiền mặt hoặc đổi Credit và xác nhận bằng mã QR tại 7 điểm hẹn quanh trường.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">

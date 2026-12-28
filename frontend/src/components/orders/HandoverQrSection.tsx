@@ -61,11 +61,11 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-[#0F172A]">
             <QrCode className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
-            Bàn giao O2O & Biên nhận PDF (Xác thực HMAC-SHA256)
+            Biên nhận đơn hàng & Mã QR bàn giao
           </h2>
           <p className="mt-0.5 text-xs text-[#475569]">
-            Token QR bàn giao được ký HMAC-SHA256 (hiệu lực 14 ngày). Chỉ xác nhận sau khi đã kiểm
-            tra đúng tình trạng sách tại điểm hẹn.
+            Mã QR có hiệu lực trong 14 ngày. Chỉ xác nhận nhận hàng sau khi đã kiểm tra đúng tình
+            trạng sách tại điểm hẹn.
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
           className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-[#F8FAFC]"
         >
           <FileText className="h-4 w-4 text-[#005A9C]" aria-hidden="true" />
-          Tải Biên nhận PDF (HMAC-SHA256)
+          Tải Biên nhận đơn hàng (PDF)
         </a>
       </div>
 
@@ -104,7 +104,7 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
                 className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
               >
                 {copied ? <Check className="h-4 w-4 text-[#166534]" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Đã sao chép token QR" : "Sao chép chuỗi qr_token"}
+                {copied ? "Đã sao chép mã xác nhận" : "Sao chép mã xác nhận QR"}
               </button>
             </div>
           ) : null}
@@ -120,12 +120,12 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
                 Xác nhận đã nhận đúng sách (Người mua)
               </h3>
               <p className="text-xs text-[#475569]">
-                Quét mã QR trên màn hình Người bán hoặc trên Biên nhận PDF để lấy chuỗi token xác thực
-                HMAC-SHA256 và hoàn tất đơn.
+                Quét mã QR trên màn hình Người bán hoặc trên Biên nhận PDF để lấy mã xác nhận và hoàn
+                tất đơn hàng.
               </p>
               <div>
                 <label htmlFor="qr-token-input" className="mb-1 block text-xs font-semibold text-[#0F172A]">
-                  Chuỗi QR Token bàn giao
+                  Mã xác nhận nhận hàng
                 </label>
                 <textarea
                   id="qr-token-input"
@@ -133,7 +133,7 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
                   required
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
-                  placeholder="Dán chuỗi payload.hmac từ mã QR bàn giao..."
+                  placeholder="Dán mã xác nhận lấy từ mã QR của người bán..."
                   className="w-full rounded-[10px] border border-[#CBD5E1] bg-white p-3 font-mono text-xs text-[#0F172A] focus:border-[#005A9C] focus:outline-none"
                 />
               </div>
@@ -153,7 +153,7 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
                 disabled={submitting}
                 className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[10px] bg-[#0F766E] px-4 text-sm font-semibold text-white transition hover:bg-[#0D5E57] disabled:opacity-60"
               >
-                {submitting ? "Đang kiểm tra chữ ký HMAC..." : "Xác nhận nhận sách & Chốt đơn"}
+                {submitting ? "Đang xác thực đơn hàng..." : "Xác nhận đã nhận sách & Hoàn tất"}
               </button>
             </form>
           ) : null}

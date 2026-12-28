@@ -166,8 +166,7 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
               Xác nhận lịch hẹn giao nhận (Người bán)
             </h2>
             <p className="mt-0.5 text-xs text-[#475569]">
-              Bấm xác nhận để hệ thống chốt giờ hẹn và phát hành mã QR HMAC bàn giao khi đủ điều kiện
-              thanh toán.
+              Bấm xác nhận để chốt giờ hẹn và phát hành mã QR bàn giao cho người mua.
             </p>
           </div>
           <button
@@ -293,7 +292,7 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
                   }
                   className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 text-xs font-semibold text-[#B91C1C] hover:bg-[#FECACA]"
                 >
-                  Báo bom kèo (NO_SHOW)
+                  Báo đối tác không đến hẹn
                 </button>
               ) : null}
               {canBuyerDispute ? (
@@ -304,7 +303,7 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
                   }
                   className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#DDD6FE] bg-[#EDE9FE] px-4 text-xs font-semibold text-[#6D28D9] hover:bg-[#DDD6FE]"
                 >
-                  Khiếu nại sách sai mô tả (DISPUTED)
+                  Khiếu nại sản phẩm sai mô tả
                 </button>
               ) : null}
             </div>
@@ -314,8 +313,8 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
             <form onSubmit={handleSubmitException} className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-4">
               <p className="text-xs font-semibold text-[#0F172A]">
                 {exceptionMode === "noshow"
-                  ? "Xác nhận báo đối phương vắng mặt (NO_SHOW): hệ thống hoàn ký quỹ và trừ 15 điểm uy tín bên vi phạm."
-                  : "Mở khiếu nại tranh chấp (DISPUTED): tiền/Credit được đóng băng nguyên vẹn chờ Quản trị viên phân xử."}
+                  ? "Xác nhận báo đối phương vắng mặt tại điểm hẹn: hệ thống sẽ hoàn tiền/Credit và trừ 15 điểm uy tín bên vi phạm."
+                  : "Mở yêu cầu hỗ trợ tranh chấp: tiền/Credit được tạm giữ nguyên vẹn để Quản trị viên phân xử."}
               </p>
               <textarea
                 rows={2}

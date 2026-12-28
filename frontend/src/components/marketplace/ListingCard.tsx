@@ -31,7 +31,7 @@ export function ListingCard({ item }: ListingCardProps) {
         {item.is_boosted === 1 ? (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#78350F] shadow-sm">
             <Sparkles className="h-3 w-3" aria-hidden="true" />
-            Đẩy tin nổi bật
+            Tin nổi bật
           </span>
         ) : null}
 

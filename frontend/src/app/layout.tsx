@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Sàn thương mại điện tử C2C + O2O nội bộ sinh viên HCMUTE (.edu.vn): trao đổi giáo trình, dụng cụ thực hành bằng VietQR Sandbox & Credit, bàn giao QR HMAC tại 7 điểm hẹn campus.",
+    "Sàn trao đổi giáo trình, tài liệu và dụng cụ thực hành dành riêng cho sinh viên HCMUTE (.edu.vn): hỗ trợ chuyển khoản VietQR, tiền mặt hoặc đổi điểm Credit tại 7 điểm hẹn quanh trường.",
   openGraph: {
     type: "website",
     locale: "vi_VN",

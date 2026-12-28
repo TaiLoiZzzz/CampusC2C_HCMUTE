@@ -51,52 +51,52 @@ export const TRADE_MODE_LABELS: Record<string, string> = {
 
 export const PAYMENT_METHOD_META: Record<string, { label: string; desc: string }> = {
   VND_QR: {
-    label: "VietQR Sandbox (Giữ chỗ 15 phút)",
-    desc: "Thanh toán mô phỏng ký quỹ qua VietQR kèm chữ ký HMAC-SHA256.",
+    label: "Chuyển khoản VietQR",
+    desc: "Thanh toán qua mã QR ngân hàng, tiền được hệ thống giữ an toàn đến khi nhận sách.",
   },
   VND_CASH_MEETUP: {
-    label: "Tiền mặt 1-1 khi gặp mặt",
+    label: "Tiền mặt khi gặp mặt",
     desc: "Kiểm tra sách trực tiếp tại điểm hẹn trong trường và thanh toán tiền mặt.",
   },
   CREDIT_SWAP: {
-    label: "Credit Swap (Ký quỹ ví nội bộ)",
-    desc: "Khóa Credit trong Credit Ledger và tự động giải ngân khi quét QR nhận sách.",
+    label: "Đổi bằng ví Credit",
+    desc: "Tạm giữ điểm Credit và tự động chuyển cho người bán sau khi bạn quét QR nhận sách.",
   },
 };
 
 export const STATUS_BADGE_MAP: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: "Đang mở bán", className: "bg-[#DCFCE7] text-[#166534]" },
-  RESERVED: { label: "Đã giữ chỗ", className: "bg-[#FEF3C7] text-[#92400E]" },
+  RESERVED: { label: "Đã có người đặt", className: "bg-[#FEF3C7] text-[#92400E]" },
   SOLD: { label: "Đã bán", className: "bg-[#E2E8F0] text-[#334155]" },
-  HIDDEN: { label: "Đã ẩn (Admin)", className: "bg-[#FEE2E2] text-[#B91C1C]" },
+  HIDDEN: { label: "Đã ẩn", className: "bg-[#FEE2E2] text-[#B91C1C]" },
   PENDING: { label: "Chờ xử lý", className: "bg-[#FEF3C7] text-[#92400E]" },
   CONFIRMED: { label: "Người bán đã nhận lịch", className: "bg-[#DBEAFE] text-[#1D4ED8]" },
-  PAID_ESCROW: { label: "Đã ký quỹ an toàn", className: "bg-[#CCFBF1] text-[#0F766E]" },
-  MEETUP_SCHEDULED: { label: "Sẵn sàng bàn giao QR", className: "bg-[#CCFBF1] text-[#0F766E]" },
+  PAID_ESCROW: { label: "Đã thanh toán giữ tiền", className: "bg-[#CCFBF1] text-[#0F766E]" },
+  MEETUP_SCHEDULED: { label: "Chờ gặp & quét QR", className: "bg-[#CCFBF1] text-[#0F766E]" },
   COMPLETED: { label: "Hoàn tất", className: "bg-[#DCFCE7] text-[#166534]" },
-  DISPUTED: { label: "Đang tranh chấp", className: "bg-[#EDE9FE] text-[#6D28D9]" },
+  DISPUTED: { label: "Đang hỗ trợ xử lý", className: "bg-[#EDE9FE] text-[#6D28D9]" },
   CANCELLED: { label: "Đã hủy", className: "bg-[#E2E8F0] text-[#334155]" },
-  INITIATED: { label: "Khởi tạo", className: "bg-[#FEF3C7] text-[#92400E]" },
+  INITIATED: { label: "Chờ thanh toán", className: "bg-[#FEF3C7] text-[#92400E]" },
   SUCCESS: { label: "Thành công", className: "bg-[#DCFCE7] text-[#166534]" },
   REFUNDED: { label: "Đã hoàn tiền", className: "bg-[#E2E8F0] text-[#334155]" },
   FAILED: { label: "Thất bại", className: "bg-[#FEE2E2] text-[#B91C1C]" },
 };
 
 export const CANCEL_REASON_LABELS: Record<string, string> = {
-  STOCK_RACE: "Trùng đặt giữ chỗ",
+  STOCK_RACE: "Đã có người đặt giữ trước",
   EXPIRED_PAYMENT: "Quá hạn 15 phút chưa thanh toán",
-  NO_SHOW: "Vi phạm vắng mặt tại điểm hẹn (-15 uy tín)",
-  CONDITION_MISMATCH: "Sách không đúng mô tả",
+  NO_SHOW: "Đối tác không tới điểm hẹn (-15 điểm uy tín)",
+  CONDITION_MISMATCH: "Sản phẩm không đúng mô tả",
   USER_CANCEL: "Sinh viên hủy đơn",
-  ADMIN_HIDDEN: "Admin gỡ tin vi phạm & hoàn ký quỹ",
+  ADMIN_HIDDEN: "Quản trị viên ẩn tin & hoàn tiền",
 };
 
 export const LEDGER_TYPE_LABELS: Record<string, string> = {
-  SIGNUP_BONUS: "Thưởng tân thủ .edu.vn",
-  REFERRAL_BONUS: "Thưởng mời bạn mới",
-  ESCROW_LOCK: "Khóa ký quỹ đặt đơn",
-  RELEASE: "Giải ngân bán sách",
-  REFUND: "Hoàn điểm ký quỹ",
+  SIGNUP_BONUS: "Quà chào mừng tân sinh viên",
+  REFERRAL_BONUS: "Thưởng giới thiệu bạn mới",
+  ESCROW_LOCK: "Tạm giữ Credit đặt mua",
+  RELEASE: "Nhận Credit từ bán sách",
+  REFUND: "Hoàn lại điểm Credit",
   BOOST_SPEND: "Đẩy tin nổi bật (7 ngày)",
 };
 
@@ -108,7 +108,10 @@ export const SEVERITY_BADGE_MAP: Record<AuditSeverity, string> = {
 };
 
 export const SAMPLE_IMAGES = [
-  { label: "Giáo trình mẫu", url: "/images/sample-textbook.webp" },
-  { label: "Dụng cụ thực hành mẫu", url: "/images/sample-equipment.webp" },
-  { label: "Tài liệu / Ghi chú mẫu", url: "/images/sample-notes.webp" },
+  { label: "Sách CNTT", url: "/images/products/book-it.webp" },
+  { label: "Sách Toán đại cương", url: "/images/products/book-math.webp" },
+  { label: "Sách Kinh tế / TMĐT", url: "/images/products/book-econ.webp" },
+  { label: "Máy tính Casio", url: "/images/products/gear-calculator.webp" },
+  { label: "Kit mạch điện tử", url: "/images/products/gear-electronics.webp" },
+  { label: "Tài liệu ôn thi", url: "/images/products/notes-pack.webp" },
 ];

@@ -261,7 +261,7 @@ export function RegisterOtpForm() {
           {devOtpPreview ? (
             <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#FDE68A] bg-[#FEF3C7] p-3 text-xs text-[#78350F]">
               <span>
-                SMTP Sandbox OTP: <strong className="font-mono text-sm">{devOtpPreview}</strong>
+                Mã OTP kiểm thử: <strong className="font-mono text-sm">{devOtpPreview}</strong>
               </span>
               <button
                 type="button"

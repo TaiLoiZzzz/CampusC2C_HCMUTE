@@ -55,7 +55,7 @@ export function VietQrSandboxBox({ orderCode, info, isBuyer, onPaid }: VietQrSan
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[#17457A] px-5 py-3 text-white">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <CreditCard className="h-4 w-4 text-[#FFD84D]" aria-hidden="true" />
-          Cổng VietQR Sandbox (Ký quỹ mô phỏng HMAC-SHA256)
+          Chuyển khoản VietQR giữ tiền an toàn
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD84D] px-3 py-0.5 text-xs font-bold text-[#17457A] tabular-nums">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -69,7 +69,7 @@ export function VietQrSandboxBox({ orderCode, info, isBuyer, onPaid }: VietQrSan
             <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-3">
               <img
                 src={qrDataUrl}
-                alt={`Mã VietQR Sandbox cho đơn ${orderCode}`}
+                alt={`Mã VietQR cho đơn ${orderCode}`}
                 width={200}
                 height={200}
                 className="h-[200px] w-[200px]"
@@ -82,16 +82,16 @@ export function VietQrSandboxBox({ orderCode, info, isBuyer, onPaid }: VietQrSan
 
         <div className="space-y-2.5 text-sm sm:col-span-7">
           <p className="text-xs text-[#475569]">
-            Tiền được ghi nhận vào tài khoản ký quỹ Sandbox của sàn và chỉ giải phóng sau khi xác
-            nhận QR bàn giao tại điểm hẹn.
+            Khoản thanh toán được hệ thống giữ hộ an toàn và chỉ chuyển cho người bán sau khi bạn
+            kiểm tra sách trực tiếp tại điểm hẹn.
           </p>
           <dl className="space-y-1.5 rounded-[10px] bg-[#F8FAFC] p-3.5 text-xs">
             <div className="flex justify-between">
-              <dt className="text-[#475569]">Ngân hàng (BIN):</dt>
+              <dt className="text-[#475569]">Mã ngân hàng (BIN):</dt>
               <dd className="font-mono font-semibold text-[#0F172A]">{info.bank_bin}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-[#475569]">Số tài khoản Sandbox:</dt>
+              <dt className="text-[#475569]">Số tài khoản nhận:</dt>
               <dd className="font-mono font-semibold text-[#0F172A]">{info.account_no}</dd>
             </div>
             <div className="flex justify-between">
@@ -119,14 +119,14 @@ export function VietQrSandboxBox({ orderCode, info, isBuyer, onPaid }: VietQrSan
             >
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               {countdown.expired
-                ? "Đơn đã hết hạn 15 phút"
+                ? "Đơn đã hết hạn giữ chỗ 15 phút"
                 : submitting
-                ? "Đang gửi Webhook HMAC..."
-                : "Xác nhận thanh toán Sandbox (Mô phỏng)"}
+                ? "Đang xác nhận thanh toán..."
+                : "Xác nhận đã chuyển khoản (Thử nghiệm)"}
             </button>
           ) : (
             <p className="text-xs font-medium text-[#475569]">
-              Đang chờ người mua thực hiện thanh toán qua cổng VietQR Sandbox.
+              Đang chờ người mua hoàn tất chuyển khoản VietQR.
             </p>
           )}
         </div>

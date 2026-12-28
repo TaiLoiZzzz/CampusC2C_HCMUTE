@@ -6,8 +6,8 @@ import type { OrderDetail } from "@/types";
 const STEPS = [
   { key: "PENDING", label: "Đặt giữ chỗ" },
   { key: "CONFIRMED", label: "Người bán duyệt" },
-  { key: "PAID_ESCROW", label: "Ký quỹ Escrow" },
-  { key: "MEETUP_SCHEDULED", label: "Chờ giao QR" },
+  { key: "PAID_ESCROW", label: "Giữ tiền an toàn" },
+  { key: "MEETUP_SCHEDULED", label: "Gặp & quét QR" },
   { key: "COMPLETED", label: "Hoàn tất" },
 ] as const;
 
@@ -42,8 +42,8 @@ export function OrderStepper({ order }: { order: OrderDetail }) {
         >
           <p className="font-semibold">
             {order.status === "DISPUTED"
-              ? "Đơn hàng đang được tạm đóng băng ký quỹ để Quản trị viên phân xử (DISPUTED)."
-              : "Đơn hàng đã bị hủy (CANCELLED)."}
+              ? "Đơn hàng đang tạm giữ tiền để Quản trị viên hỗ trợ phân xử."
+              : "Đơn hàng này đã bị hủy."}
           </p>
           {order.cancel_reason ? (
             <p className="mt-1 text-xs">

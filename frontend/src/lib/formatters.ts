@@ -42,9 +42,15 @@ export function calcHaversineMeters(lat1: number, lng1: number, lat2: number, ln
   return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/api\/?$/, "");
+
 export function resolveListingImage(url: string | null | undefined, category?: string): string {
-  if (url && url.trim()) return url.trim();
-  if (category === "EQUIPMENT") return "/images/sample-equipment.webp";
-  if (category === "NOTES") return "/images/sample-notes.webp";
-  return "/images/sample-textbook.webp";
+  if (url && url.trim()) {
+    const clean = url.trim();
+    if (clean.startsWith("/uploads/")) return `${API_ORIGIN}${clean}`;
+    return clean;
+  }
+  if (category === "EQUIPMENT") return "/images/products/gear-calculator.webp";
+  if (category === "NOTES") return "/images/products/notes-pack.webp";
+  return "/images/products/book-it.webp";
 }

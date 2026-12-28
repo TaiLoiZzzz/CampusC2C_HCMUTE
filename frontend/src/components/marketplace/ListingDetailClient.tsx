@@ -47,7 +47,7 @@ export function ListingDetailClient({
             />
             {detail.is_boosted === 1 ? (
               <span className="absolute left-3.5 top-3.5 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#78350F]">
-                Đẩy tin nổi bật (Paid Boost)
+                Tin nổi bật
               </span>
             ) : null}
           </div>

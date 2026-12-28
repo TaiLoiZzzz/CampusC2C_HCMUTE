@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ImageIcon, PlusCircle, ShieldAlert } from "lucide-react";
+import { Camera, CheckCircle2, ImageIcon, PlusCircle, ShieldAlert, Upload } from "lucide-react";
 import { MeetupMapDynamic } from "@/components/maps/MeetupMapDynamic";
 import { ZoneBadge } from "@/components/ui/StatusBadge";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
@@ -12,6 +12,41 @@ import { resolveListingImage } from "@/lib/formatters";
 import { validateListingImageUrl } from "@/lib/validators";
 import { useAuth } from "@/providers/AuthProvider";
 import type { CatalogFilters, ListingCardItem, ListingCategory } from "@/types";
+
+async function fileToUploadDataUrl(file: File): Promise<string> {
+  const readAsDataUrl = (blob: Blob) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Không đọc được tệp ảnh."));
+      reader.readAsDataURL(blob);
+    });
+
+  if (file.size <= 2 * 1024 * 1024) {
+    return readAsDataUrl(file);
+  }
+
+  const rawDataUrl = await readAsDataUrl(file);
+  return new Promise<string>((resolve, reject) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const maxDim = 1280;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Trình duyệt không hỗ trợ nén ảnh."));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.86));
+    };
+    img.onerror = () => reject(new Error("Tệp ảnh không hợp lệ."));
+    img.src = rawDataUrl;
+  });
+}
 
 export function PublishListingForm() {
   const router = useRouter();
@@ -33,6 +68,9 @@ export function PublishListingForm() {
   const [priceVnd, setPriceVnd] = useState<number>(50000);
   const [priceCredit, setPriceCredit] = useState<number>(4);
   const [imageUrl, setImageUrl] = useState<string>(SAMPLE_IMAGES[0].url);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [showUrlFallback, setShowUrlFallback] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -57,6 +95,34 @@ export function PublishListingForm() {
   const imgErr = validateListingImageUrl(imageUrl);
   const selectedSpot = filters.meetup_spots.find((s) => s.id === spotId);
   const quotaLeft = user?.free_post_quota ?? 0;
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setErrorMsg("Chỉ chấp nhận tệp ảnh thật (.jpg, .png hoặc .webp).");
+      return;
+    }
+
+    setErrorMsg("");
+    setUploadSuccess(false);
+    setUploadingImg(true);
+    try {
+      const dataUrl = await fileToUploadDataUrl(file);
+      const { data } = await apiFetch<{ image_url: string }>("/listings/upload-image", {
+        method: "POST",
+        body: JSON.stringify({ data_url: dataUrl }),
+      });
+      setImageUrl(data.image_url);
+      setUploadSuccess(true);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : "Tải ảnh lên thất bại, vui lòng thử lại.");
+    } finally {
+      setUploadingImg(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -98,9 +164,9 @@ export function PublishListingForm() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[#E2E8F0] bg-white p-6 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">Đăng bán / Trao đổi Tài liệu C2C</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Đăng bán / Trao đổi Tài liệu</h1>
           <p className="mt-1 text-sm text-[#475569]">
-            Mỗi tin đăng tương ứng 1 sản phẩm độc bản (<code className="font-mono">quantity = 1</code>) và trừ 1 lượt đăng miễn phí.
+            Mỗi tin đăng dành cho 1 cuốn sách hoặc bộ dụng cụ bạn đang có (trừ 1 lượt đăng miễn phí).
           </p>
         </div>
         <div className="shrink-0 rounded-[12px] border border-[#BAE6FD] bg-[#F0F9FF] px-4 py-2.5 text-right">
@@ -307,40 +373,94 @@ export function PublishListingForm() {
 
         <div className="space-y-5 lg:col-span-5">
           <div className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">
-            <label htmlFor="lst-img" className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
-              <ImageIcon className="h-4 w-4 text-[#005A9C]" aria-hidden="true" />
-              Ảnh sản phẩm (.jpg / .png / .webp)
-            </label>
-            <input
-              id="lst-img"
-              type="text"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="/images/sample-textbook.webp hoặc https://..."
-              className="min-h-[44px] w-full rounded-[10px] border border-[#CBD5E1] px-3 text-sm text-[#0F172A] focus:border-[#005A9C] focus:outline-none"
-            />
-            {imgErr ? <p className="mt-1.5 text-xs font-medium text-[#B91C1C]">{imgErr}</p> : null}
-
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {SAMPLE_IMAGES.map((sample) => (
-                <button
-                  key={sample.url}
-                  type="button"
-                  onClick={() => setImageUrl(sample.url)}
-                  className="min-h-[36px] rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-xs font-medium text-[#0F172A] hover:border-[#005A9C]"
-                >
-                  {sample.label}
-                </button>
-              ))}
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
+                <Camera className="h-4 w-4 text-[#005A9C]" aria-hidden="true" />
+                Ảnh thật sản phẩm
+              </span>
+              {uploadSuccess ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#166534]">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Đã tải ảnh lên
+                </span>
+              ) : null}
             </div>
 
-            <div className="mt-3 aspect-[4/3] overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-[#F1F5F9]">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-[#F1F5F9]">
               <img
                 src={resolveListingImage(imgErr ? null : imageUrl, category)}
                 alt="Xem trước ảnh tin đăng"
                 className="h-full w-full object-cover"
               />
             </div>
+
+            <div className="mt-3">
+              <label
+                htmlFor="lst-file-upload"
+                className={`flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-[#005A9C]/40 bg-[#F0F9FF] px-4 text-sm font-semibold text-[#005A9C] transition hover:border-[#005A9C] hover:bg-[#E0F2FE] ${
+                  uploadingImg ? "pointer-events-none opacity-60" : ""
+                }`}
+              >
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                {uploadingImg ? "Đang tải ảnh lên..." : "Tải ảnh chụp từ máy / điện thoại"}
+              </label>
+              <input
+                id="lst-file-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={uploadingImg}
+                onChange={handleFileUpload}
+                className="sr-only"
+              />
+              <p className="mt-1.5 text-xs text-[#475569]">
+                Hỗ trợ ảnh JPG, PNG hoặc WebP. Ảnh rõ bìa sách sẽ giúp bán nhanh hơn.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowUrlFallback((v) => !v)}
+              className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#005A9C] hover:underline"
+            >
+              <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {showUrlFallback ? "Ẩn tùy chọn ảnh gợi ý & link ảnh" : "Hoặc chọn ảnh minh họa / nhập link ảnh"}
+            </button>
+
+            {showUrlFallback ? (
+              <div className="mt-2.5 space-y-2.5 border-t border-[#E2E8F0] pt-3">
+                <input
+                  id="lst-img"
+                  type="text"
+                  aria-label="Đường dẫn ảnh sản phẩm"
+                  value={imageUrl}
+                  onChange={(e) => {
+                    setUploadSuccess(false);
+                    setImageUrl(e.target.value);
+                  }}
+                  placeholder="https://... hoặc /images/products/book-it.webp"
+                  className="min-h-[40px] w-full rounded-[10px] border border-[#CBD5E1] px-3 text-xs text-[#0F172A] focus:border-[#005A9C] focus:outline-none"
+                />
+                {imgErr ? <p className="text-xs font-medium text-[#B91C1C]">{imgErr}</p> : null}
+
+                <div className="flex flex-wrap gap-1.5">
+                  {SAMPLE_IMAGES.map((sample) => (
+                    <button
+                      key={sample.url}
+                      type="button"
+                      onClick={() => {
+                        setUploadSuccess(false);
+                        setImageUrl(sample.url);
+                      }}
+                      className="min-h-[34px] rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-xs font-medium text-[#0F172A] hover:border-[#005A9C]"
+                    >
+                      {sample.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : imgErr ? (
+              <p className="mt-1.5 text-xs font-medium text-[#B91C1C]">{imgErr}</p>
+            ) : null}
           </div>
 
           <div className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">

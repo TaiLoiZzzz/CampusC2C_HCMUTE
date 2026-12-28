@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: `Chiến dịch Khai giảng HCMUTE (+5 Credit) | ${SITE_NAME}`,
-    description: "Trao đổi giáo trình năm nhất & chuyên ngành bằng Credit nội bộ và VietQR Sandbox.",
+    description: "Trao đổi giáo trình năm nhất & chuyên ngành bằng ví Credit nội bộ và chuyển khoản VietQR.",
     url: `${SITE_URL}/chien-dich/khai-giang`,
     type: "website",
   },
@@ -93,7 +93,7 @@ export default async function OpeningCampaignPage() {
               </li>
               <li className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#FFD84D]" aria-hidden="true" />
-                <span>Giao nhận trực tiếp có QR HMAC tại 7 điểm hẹn HCMUTE</span>
+                <span>Giao nhận trực tiếp kèm mã QR xác nhận tại 7 điểm hẹn HCMUTE</span>
               </li>
             </ul>
           </div>

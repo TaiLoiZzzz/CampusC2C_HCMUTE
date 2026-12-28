@@ -155,8 +155,7 @@ export function AccountDashboard() {
                 {formatCredit(user.credit_balance)}
               </p>
               <p className="mt-2 text-xs text-[#475569]">
-                Dùng để đổi giáo trình (<code className="font-mono">CREDIT_SWAP</code>) hoặc đẩy tin
-                Paid Boost (5 Credit / 7 ngày).
+                Dùng để đổi giáo trình hoặc đẩy tin nổi bật trên đầu danh sách (5 Credit / 7 ngày).
               </p>
             </div>
 
@@ -173,14 +172,14 @@ export function AccountDashboard() {
                 </span>
               </div>
               <p className="mt-2 text-xs text-[#475569]">
-                Vắng mặt khi hẹn gặp (NO_SHOW) bị trừ 15 điểm uy tín.
+                Vắng mặt khi đã hẹn gặp sẽ bị trừ 15 điểm uy tín.
               </p>
             </div>
 
             <div className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                  Mời bạn Viral Loop (+1 Credit)
+                  Mời bạn học cùng (+1 Credit)
                 </p>
                 <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[#005A9C] tabular-nums">
                   <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -215,10 +214,10 @@ export function AccountDashboard() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-semibold text-[#0F172A]">
-                  Tin đang rao bán của tôi (có thể Paid Boost)
+                  Tin đang rao bán của tôi
                 </h2>
                 <p className="text-xs text-[#475569]">
-                  Các tin đã có người đặt (RESERVED) hoặc đã bán (SOLD) hiển thị trong{" "}
+                  Các tin đã có người đặt mua hoặc đã giao xong hiển thị trong{" "}
                   <Link href="/don-hang?role=seller" className="font-semibold text-[#005A9C] underline">
                     Đơn bán của tôi
                   </Link>
@@ -237,7 +236,7 @@ export function AccountDashboard() {
               <div className="h-24 animate-pulse rounded-[12px] bg-[#F1F5F9]" />
             ) : myListings.length === 0 ? (
               <p className="rounded-[12px] bg-[#F8FAFC] p-5 text-sm text-[#475569]">
-                Bạn chưa có tin đăng nào đang ở trạng thái mở bán (ACTIVE).
+                Bạn chưa có tin đăng nào đang mở bán.
               </p>
             ) : (
               <div className="divide-y divide-[#E2E8F0]">
@@ -267,7 +266,7 @@ export function AccountDashboard() {
 
                     <div className="flex shrink-0 items-center gap-2">
                       {item.is_boosted === 1 ? (
-                        <CreditChip amount={5} label="Đang Boost" />
+                        <CreditChip amount={5} label="Tin nổi bật" />
                       ) : (
                         <button
                           type="button"
@@ -288,7 +287,7 @@ export function AccountDashboard() {
 
           <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-6">
             <h2 className="mb-4 text-lg font-semibold text-[#0F172A]">
-              Sổ cái biến động Credit (Credit Ledger — Append-only)
+              Lịch sử biến động điểm Credit
             </h2>
             {profile.recent_ledger.length === 0 ? (
               <p className="text-sm text-[#475569]">Chưa có bút toán Credit nào.</p>
