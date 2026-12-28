@@ -12,7 +12,8 @@
     "test:full": "node scripts/testFullE2E.js",
     "test:deep": "node scripts/testDeepStress.js",
     "test:journey": "node scripts/testJourneyAndApis.js",
-    "test:all": "node scripts/verifyDb.js && node scripts/testFullE2E.js && node scripts/testDeepStress.js && node scripts/testJourneyAndApis.js",
+    "test:cancel": "node scripts/testOrderCancel.js",
+    "test:all": "node scripts/verifyDb.js && node scripts/testFullE2E.js && node scripts/testDeepStress.js && node scripts/testJourneyAndApis.js && node scripts/testOrderCancel.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
   },
