@@ -27,10 +27,11 @@ interface BuyBoxProps {
 }
 
 function getDefaultMeetupDateTime(): string {
-  const d = new Date(Date.now() + 24 * 3600_000);
-  d.setMinutes(0, 0, 0);
+  // mac dinh 15 phut toi de sinh vien/nguoi test co the gap mat va xac nhan trong cua so 30 phut
+  const d = new Date(Date.now() + 15 * 60_000);
+  d.setSeconds(0, 0);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function BuyBox({ listing, spots, selectedSpotId, onSelectSpotId }: BuyBoxProps) {
@@ -151,7 +152,7 @@ export function BuyBox({ listing, spots, selectedSpotId, onSelectSpotId }: BuyBo
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#F0F9FF] px-2.5 py-1 text-xs font-semibold text-[#0369A1]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Độc bản (SL: 1)
+            Sản phẩm chính chủ
           </span>
         </div>
 
@@ -209,6 +210,9 @@ export function BuyBox({ listing, spots, selectedSpotId, onSelectSpotId }: BuyBo
                 required
                 className="min-h-[44px] w-full rounded-[10px] border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] tabular-nums focus:border-[#005A9C] focus:outline-none"
               />
+              <p className="mt-1 text-xs text-[#475569]">
+                Xác nhận nhận hàng bằng mã QR được mở từ 30 phút trước giờ hẹn.
+              </p>
             </div>
 
             <fieldset>

@@ -120,6 +120,9 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
     isSeller && (order.status === "PENDING" || order.status === "PAID_ESCROW");
   const canReportNoShow = ["CONFIRMED", "PAID_ESCROW", "MEETUP_SCHEDULED"].includes(order.status);
   const canBuyerDispute = isBuyer && order.status === "MEETUP_SCHEDULED";
+  const meetupMs = new Date(order.scheduled_meetup_at).getTime();
+  const isBeforeMeetupTime = Number.isFinite(meetupMs) && Date.now() < meetupMs;
+  const isBeforeDisputeWindow = Number.isFinite(meetupMs) && Date.now() < meetupMs - 30 * 60_000;
 
   return (
     <div className="space-y-6">
@@ -287,23 +290,27 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
               {canReportNoShow ? (
                 <button
                   type="button"
+                  disabled={isBeforeMeetupTime}
+                  title={isBeforeMeetupTime ? "Chỉ được báo đối tác không đến hẹn sau khi đã đến giờ hẹn." : undefined}
                   onClick={() =>
                     setExceptionMode((m) => (m === "noshow" ? "none" : "noshow"))
                   }
-                  className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 text-xs font-semibold text-[#B91C1C] hover:bg-[#FECACA]"
+                  className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#FECACA] bg-[#FEE2E2] px-4 text-xs font-semibold text-[#B91C1C] hover:bg-[#FECACA] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Báo đối tác không đến hẹn
+                  {isBeforeMeetupTime ? "Báo vắng mặt (mở sau giờ hẹn)" : "Báo đối tác không đến hẹn"}
                 </button>
               ) : null}
               {canBuyerDispute ? (
                 <button
                   type="button"
+                  disabled={isBeforeDisputeWindow}
+                  title={isBeforeDisputeWindow ? "Chỉ được khiếu nại sản phẩm khi đã đến khung giờ hẹn gặp." : undefined}
                   onClick={() =>
                     setExceptionMode((m) => (m === "dispute" ? "none" : "dispute"))
                   }
-                  className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#DDD6FE] bg-[#EDE9FE] px-4 text-xs font-semibold text-[#6D28D9] hover:bg-[#DDD6FE]"
+                  className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#DDD6FE] bg-[#EDE9FE] px-4 text-xs font-semibold text-[#6D28D9] hover:bg-[#DDD6FE] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Khiếu nại sản phẩm sai mô tả
+                  {isBeforeDisputeWindow ? "Khiếu nại (mở từ 30p trước hẹn)" : "Khiếu nại sản phẩm sai mô tả"}
                 </button>
               ) : null}
             </div>

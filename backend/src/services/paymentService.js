@@ -112,5 +112,12 @@ export function simulateSandboxPayment(db, buyerId, orderCode, ip) {
     idempotency_key: `sbx_${order.order_code}`,
   };
   payload.signature = signHmac(buildWebhookCanonical(payload), process.env.WEBHOOK_HMAC_SECRET);
-  return processPaymentWebhook(db, payload, ip);
+  const res = processPaymentWebhook(db, payload, ip);
+  // khong bao gio tra handover_qr_token ve cho nguoi mua qua nut thanh toan sandbox
+  return {
+    order_code: res.order_code,
+    order_status: res.order_status,
+    has_handover_qr: res.order_status === "MEETUP_SCHEDULED",
+    ...(res.idempotent ? { idempotent: true, message: res.message } : {}),
+  };
 }

@@ -46,6 +46,9 @@ let totalFailed = 0;
 const runStart = Date.now();
 const STAMP = Date.now().toString().slice(-6);
 const futureIso = (hours = 24) => new Date(Date.now() + hours * 3600_000).toISOString();
+const nearMeetupIso = (mins = 15) => new Date(Date.now() + mins * 60_000).toISOString();
+const soonIso = (ms = 220) => new Date(Date.now() + ms).toISOString();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function log(line = "") {
   logLines.push(line);
@@ -421,7 +424,7 @@ try {
 
   await runCase("DEEP-ORD-02", "5-Webhook concurrent storm + Dual distinct-key race + Replay after REFUNDED", async () => {
     const lStorm = (await req("/listings", { method: "POST", cookie: buyerB.cookie, ip: "10.64.3.1", body: { course_id: 16, preferred_spot_id: 2, title: `Webhook Storm ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "VND", price_vnd: 70000 } })).data.data.listing;
-    const ord = (await req("/orders", { method: "POST", cookie: buyerC.cookie, ip: "10.64.3.2", body: { listing_id: lStorm.id, meetup_spot_id: 2, scheduled_meetup_at: futureIso(), payment_method: "VND_QR" } })).data.data.order;
+    const ord = (await req("/orders", { method: "POST", cookie: buyerC.cookie, ip: "10.64.3.2", body: { listing_id: lStorm.id, meetup_spot_id: 2, scheduled_meetup_at: soonIso(250), payment_method: "VND_QR" } })).data.data.order;
 
     // 5 webhook giong het nhau gui song song
     const sameKeyPayload = {
@@ -458,6 +461,7 @@ try {
     assert.deepEqual(dualRes.map((r) => r.status).sort(), [200, 409]);
 
     // Hoan tien don ord qua NO_SHOW roi replay lai webhook sameKeyPayload -> phai van tra idempotent, ko chuyen nguoc ve PAID_ESCROW
+    await sleep(280);
     assert.equal((await req(`/orders/${ord.id}/cancel-noshow`, { method: "POST", cookie: buyerB.cookie, ip: "10.64.3.23", body: { offender_role: "BUYER", note: "Bom keo" } })).status, 200);
     const postRefundReplay = await req("/payments/webhook", { method: "POST", ip: "10.64.3.24", body: sameKeyPayload });
     assert.equal(postRefundReplay.status, 200);
@@ -472,8 +476,8 @@ try {
 
     const lA = (await req("/listings", { method: "POST", cookie: sQr.cookie, ip: "10.64.4.1", body: { course_id: 16, preferred_spot_id: 4, title: `QR Cross A ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "VND", price_vnd: 50000 } })).data.data.listing;
     const lB = (await req("/listings", { method: "POST", cookie: sQr.cookie, ip: "10.64.4.1", body: { course_id: 16, preferred_spot_id: 4, title: `QR Cross B ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "VND", price_vnd: 50000 } })).data.data.listing;
-    const oA = (await req("/orders", { method: "POST", cookie: bQr.cookie, ip: "10.64.4.2", body: { listing_id: lA.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_CASH_MEETUP" } })).data.data.order;
-    const oB = (await req("/orders", { method: "POST", cookie: bQr.cookie, ip: "10.64.4.2", body: { listing_id: lB.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_CASH_MEETUP" } })).data.data.order;
+    const oA = (await req("/orders", { method: "POST", cookie: bQr.cookie, ip: "10.64.4.2", body: { listing_id: lA.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "VND_CASH_MEETUP" } })).data.data.order;
+    const oB = (await req("/orders", { method: "POST", cookie: bQr.cookie, ip: "10.64.4.2", body: { listing_id: lB.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "VND_CASH_MEETUP" } })).data.data.order;
 
     const qrA = (await req(`/orders/${oA.id}/confirm`, { method: "PATCH", cookie: sQr.cookie, ip: "10.64.4.1" })).data.data.handover_qr_token;
     const qrB = (await req(`/orders/${oB.id}/confirm`, { method: "PATCH", cookie: sQr.cookie, ip: "10.64.4.1" })).data.data.handover_qr_token;
@@ -504,7 +508,7 @@ try {
     const lMat = (await req("/listings", { method: "POST", cookie: smS.cookie, ip: "10.64.5.1", body: { course_id: 16, preferred_spot_id: 4, title: `Matrix Test ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "BOTH", price_vnd: 50000, price_credit: 2 } })).data.data.listing;
 
     // 1. State PENDING (VND_QR)
-    const oPend = (await req("/orders", { method: "POST", cookie: smB.cookie, ip: "10.64.5.2", body: { listing_id: lMat.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_QR" } })).data.data.order;
+    const oPend = (await req("/orders", { method: "POST", cookie: smB.cookie, ip: "10.64.5.2", body: { listing_id: lMat.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "VND_QR" } })).data.data.order;
     assert.equal((await req(`/orders/${oPend.id}/receipt.pdf`, { cookie: smB.cookie, ip: "10.64.5.3" })).status, 400);
     assert.equal((await req(`/orders/${oPend.id}/handover-verify`, { method: "POST", cookie: smB.cookie, ip: "10.64.5.3", body: { qr_token: "1234567890.1234567890" } })).status, 400);
     assert.equal((await req(`/orders/${oPend.id}/cancel-noshow`, { method: "POST", cookie: smB.cookie, ip: "10.64.5.3", body: { offender_role: "SELLER" } })).status, 400);
@@ -516,11 +520,13 @@ try {
     assert.equal((await req(`/orders/${oPend.id}/confirm`, { method: "PATCH", cookie: smS.cookie, ip: "10.64.5.4" })).status, 400);
     assert.equal((await req(`/orders/${oPend.id}/dispute`, { method: "POST", cookie: smB.cookie, ip: "10.64.5.4", body: { reason_note: "Chua gap mat ma" } })).status, 400);
 
-    // 3. Pay -> MEETUP_SCHEDULED -> Complete -> blocked transitions
+    // 3. Pay -> MEETUP_SCHEDULED (Buyer sandbox KHONG lo handover_qr_token) -> Seller lay token -> Complete
     const payRes = await req("/payments/sandbox/simulate", { method: "POST", cookie: smB.cookie, ip: "10.64.5.5", body: { order_code: oPend.order_code } });
     assert.equal(payRes.data.data.order_status, "MEETUP_SCHEDULED");
+    assert.equal(payRes.data.data.handover_qr_token, undefined);
+    const sellerMatView = await req(`/orders/${oPend.id}`, { cookie: smS.cookie, ip: "10.64.5.5" });
     assert.equal((await req(`/orders/${oPend.id}/confirm`, { method: "PATCH", cookie: smS.cookie, ip: "10.64.5.5" })).status, 400);
-    assert.equal((await req(`/orders/${oPend.id}/handover-verify`, { method: "POST", cookie: smB.cookie, ip: "10.64.5.5", body: { qr_token: payRes.data.data.handover_qr_token } })).status, 200);
+    assert.equal((await req(`/orders/${oPend.id}/handover-verify`, { method: "POST", cookie: smB.cookie, ip: "10.64.5.5", body: { qr_token: sellerMatView.data.data.order.handover_qr_token } })).status, 200);
 
     // Sau COMPLETED: moi hanh dong khac bi chan; ca Buyer va Seller deu danh gia duoc 1 lan moi ben
     assert.equal((await req(`/orders/${oPend.id}/confirm`, { method: "PATCH", cookie: smS.cookie, ip: "10.64.5.6" })).status, 400);
@@ -535,7 +541,8 @@ try {
 
     // 4. Double-NO_SHOW race song song tren CREDIT_SWAP -> chi tru -15 & hoan 2 credit DUY NHAT 1 LAN
     const lNs = (await req("/listings", { method: "POST", cookie: smS.cookie, ip: "10.64.5.8", body: { course_id: 16, preferred_spot_id: 4, title: `Double NoShow ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "CREDIT", price_credit: 2 } })).data.data.listing;
-    const oNs = (await req("/orders", { method: "POST", cookie: smB.cookie, ip: "10.64.5.8", body: { listing_id: lNs.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "CREDIT_SWAP" } })).data.data.order;
+    const oNs = (await req("/orders", { method: "POST", cookie: smB.cookie, ip: "10.64.5.8", body: { listing_id: lNs.id, meetup_spot_id: 4, scheduled_meetup_at: soonIso(200), payment_method: "CREDIT_SWAP" } })).data.data.order;
+    await sleep(250);
     const nsRace = await Promise.all(
       Array.from({ length: 3 }, (_, i) => req(`/orders/${oNs.id}/cancel-noshow`, { method: "POST", cookie: smB.cookie, ip: `10.64.5.${10 + i}`, body: { offender_role: "SELLER", note: "Bom" } }))
     );
@@ -552,8 +559,9 @@ try {
     const flL = (await req("/listings", { method: "POST", cookie: flS.cookie, ip: "10.64.6.1", body: { course_id: 16, preferred_spot_id: 4, title: `Floor Clamp ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "VND", price_vnd: 50000 } })).data.data.listing;
 
     for (let i = 0; i < 8; i++) {
-      const ord = (await req("/orders", { method: "POST", cookie: flB.cookie, ip: `10.64.6.${10 + i}`, body: { listing_id: flL.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_CASH_MEETUP" } })).data.data.order;
+      const ord = (await req("/orders", { method: "POST", cookie: flB.cookie, ip: `10.64.6.${10 + i}`, body: { listing_id: flL.id, meetup_spot_id: 4, scheduled_meetup_at: soonIso(120), payment_method: "VND_CASH_MEETUP" } })).data.data.order;
       assert.equal((await req(`/orders/${ord.id}/confirm`, { method: "PATCH", cookie: flS.cookie, ip: `10.64.6.${10 + i}` })).status, 200);
+      await sleep(150);
       assert.equal((await req(`/orders/${ord.id}/cancel-noshow`, { method: "POST", cookie: flB.cookie, ip: `10.64.6.${10 + i}`, body: { offender_role: "SELLER" } })).status, 200);
     }
     const finalTrust = db.prepare("SELECT trust_score FROM users WHERE id=?").get(flS.user.id).trust_score;
@@ -570,7 +578,7 @@ try {
     const dS = await registerVerifiedStudent(db, `2499admS_${STAMP}@student.hcmute.edu.vn`, { ip: "10.65.0.1" });
     const dB = await registerVerifiedStudent(db, `2499admB_${STAMP}@student.hcmute.edu.vn`, { ip: "10.65.0.2" });
     const lQrD = (await req("/listings", { method: "POST", cookie: dS.cookie, ip: "10.65.0.1", body: { course_id: 16, preferred_spot_id: 4, title: `VND Dispute Refund ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "VND", price_vnd: 65000 } })).data.data.listing;
-    const oQrD = (await req("/orders", { method: "POST", cookie: dB.cookie, ip: "10.65.0.2", body: { listing_id: lQrD.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_QR" } })).data.data.order;
+    const oQrD = (await req("/orders", { method: "POST", cookie: dB.cookie, ip: "10.65.0.2", body: { listing_id: lQrD.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "VND_QR" } })).data.data.order;
 
     assert.equal((await req("/payments/sandbox/simulate", { method: "POST", cookie: dB.cookie, ip: "10.65.0.2", body: { order_code: oQrD.order_code } })).status, 200);
     assert.equal((await req(`/orders/${oQrD.id}/confirm`, { method: "PATCH", cookie: dS.cookie, ip: "10.65.0.1" })).status, 200);
@@ -599,7 +607,7 @@ try {
 
     // Test rieng week-tuan tu khong tranh chap de xac nhan chac chan branch VND_QR -> REFUND_TO_BUYER -> REFUNDED
     const lQrOnly = (await req("/listings", { method: "POST", cookie: dS.cookie, ip: "10.65.0.1", body: { course_id: 16, preferred_spot_id: 4, title: `VND Refund Explicit ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "VND", price_vnd: 50000 } })).data.data.listing;
-    const oQrOnly = (await req("/orders", { method: "POST", cookie: dB.cookie, ip: "10.65.0.2", body: { listing_id: lQrOnly.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_QR" } })).data.data.order;
+    const oQrOnly = (await req("/orders", { method: "POST", cookie: dB.cookie, ip: "10.65.0.2", body: { listing_id: lQrOnly.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "VND_QR" } })).data.data.order;
     await req("/payments/sandbox/simulate", { method: "POST", cookie: dB.cookie, ip: "10.65.0.2", body: { order_code: oQrOnly.order_code } });
     await req(`/orders/${oQrOnly.id}/confirm`, { method: "PATCH", cookie: dS.cookie, ip: "10.65.0.1" });
     await req(`/orders/${oQrOnly.id}/dispute`, { method: "POST", cookie: dB.cookie, ip: "10.65.0.2", body: { reason_note: "Thiếu phụ lục bài tập." } });
@@ -613,7 +621,7 @@ try {
     const hS = await registerVerifiedStudent(db, `2499hidS_${STAMP}@student.hcmute.edu.vn`, { ip: "10.65.1.1" });
     const hB = await registerVerifiedStudent(db, `2499hidB_${STAMP}@student.hcmute.edu.vn`, { ip: "10.65.1.2" });
     const lH = (await req("/listings", { method: "POST", cookie: hS.cookie, ip: "10.65.1.1", body: { course_id: 16, preferred_spot_id: 4, title: `Hide While Disputed ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "VND", price_vnd: 99000 } })).data.data.listing;
-    const oH = (await req("/orders", { method: "POST", cookie: hB.cookie, ip: "10.65.1.2", body: { listing_id: lH.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_QR" } })).data.data.order;
+    const oH = (await req("/orders", { method: "POST", cookie: hB.cookie, ip: "10.65.1.2", body: { listing_id: lH.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "VND_QR" } })).data.data.order;
 
     await req("/payments/sandbox/simulate", { method: "POST", cookie: hB.cookie, ip: "10.65.1.2", body: { order_code: oH.order_code } });
     await req(`/orders/${oH.id}/confirm`, { method: "PATCH", cookie: hS.cookie, ip: "10.65.1.1" });

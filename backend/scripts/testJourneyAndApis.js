@@ -44,6 +44,9 @@ let totalFailed = 0;
 const runStart = Date.now();
 const STAMP = Date.now().toString().slice(-6);
 const futureIso = (hours = 24) => new Date(Date.now() + hours * 3600_000).toISOString();
+const nearMeetupIso = (mins = 15) => new Date(Date.now() + mins * 60_000).toISOString();
+const soonIso = (ms = 220) => new Date(Date.now() + ms).toISOString();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function log(line = "") {
   logLines.push(line);
@@ -229,8 +232,9 @@ try {
 
     // Khoi phuc han Boost con hieu luc cho cac buoc sau + kiem tra reopen van giu Boost
     db.prepare("UPDATE listings SET boost_expires_at = ? WHERE id = ?").run(savedBoostExp, oldListing.id);
-    const reserveBoosted = await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.71.1.4", body: { listing_id: oldListing.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "CREDIT_SWAP" } });
+    const reserveBoosted = await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.71.1.4", body: { listing_id: oldListing.id, meetup_spot_id: 4, scheduled_meetup_at: soonIso(200), payment_method: "CREDIT_SWAP" } });
     assert.equal(reserveBoosted.status, 201);
+    await sleep(250);
     assert.equal((await req(`/orders/${reserveBoosted.data.data.order.id}/cancel-noshow`, { method: "POST", cookie: svB.cookie, ip: "10.71.1.4", body: { offender_role: "SELLER", note: "Test reopen keeps boost" } })).status, 200);
     const reopenedDetail = await req(`/listings/${oldListing.slug}`, { ip: "10.71.1.4" });
     assert.equal(reopenedDetail.data.data.listing.status, "ACTIVE");
@@ -259,13 +263,13 @@ try {
     await req("/events", { method: "POST", cookie: svB.cookie, ip: "10.72.0.3", body: { session_id: `sess_crd_${STAMP}`, event_type: "initiate_trade", listing_id: oldListing.id, course_id: 16, device_type: "mobile" } });
     await req("/events", { method: "POST", cookie: svB.cookie, ip: "10.72.0.3", body: { session_id: `sess_crd_${STAMP}`, event_type: "begin_checkout", listing_id: oldListing.id, course_id: 16, device_type: "mobile" } });
 
-    const oSwap1 = await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.72.0.3", apiId: "C3", apiDesc: "Create order atomic lock", body: { listing_id: oldListing.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "CREDIT_SWAP", session_id: `sess_crd_${STAMP}` } });
+    const oSwap1 = await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.72.0.3", apiId: "C3", apiDesc: "Create order atomic lock", body: { listing_id: oldListing.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "CREDIT_SWAP", session_id: `sess_crd_${STAMP}` } });
     assert.equal(oSwap1.status, 201);
     assert.equal(oSwap1.data.data.order.status, "PAID_ESCROW");
     assert.equal(db.prepare("SELECT credit_balance FROM users WHERE id=?").get(svB.user.id).credit_balance, 1); // 5 - 4
     assert.equal(db.prepare("SELECT credit_balance FROM users WHERE id=?").get(svA.user.id).credit_balance, 0); // chua RELEASE
 
-    // SV B xem list don (C1) & chi tiet don (C2)
+    // SV B xem list don (C1) & chi tiet don (C2) -> handover_qr_token PHAI an doi voi Buyer!
     const ordList = await req("/orders?role=buyer&status=PAID_ESCROW", { cookie: svB.cookie, ip: "10.72.0.3", apiId: "C1", apiDesc: "List user orders" });
     assert.ok(ordList.data.data.some((o) => o.id === oSwap1.data.data.order.id));
     const ordDetail = await req(`/orders/${oSwap1.data.data.order.id}`, { cookie: svB.cookie, ip: "10.72.0.3", apiId: "C2", apiDesc: "Order detail + PII mask" });
@@ -275,6 +279,7 @@ try {
     const conf = await req(`/orders/${oSwap1.data.data.order.id}/confirm`, { method: "PATCH", cookie: svA.cookie, ip: "10.72.0.4", apiId: "C4", apiDesc: "Seller confirm schedule" });
     assert.equal(conf.status, 200);
     assert.equal(conf.data.data.status, "MEETUP_SCHEDULED");
+    assert.equal((await req(`/orders/${oSwap1.data.data.order.id}`, { cookie: svB.cookie, ip: "10.72.0.4" })).data.data.order.handover_qr_token, null);
 
     const pdf = await req(`/orders/${oSwap1.data.data.order.id}/receipt.pdf`, { cookie: svB.cookie, ip: "10.72.0.4", apiId: "C7", apiDesc: "Download A5 PDF receipt" });
     assert.equal(pdf.status, 200);
@@ -303,7 +308,7 @@ try {
     svC = { user: verC.data.data.user, cookie: verC.cookie };
 
     // 5. SV A dung dung 5 Credit vua kiem duoc (4 tu RELEASE + 1 tu REFERRAL_BONUS) de mua creditTargetListing cua SV B!
-    const oSwap2 = await req("/orders", { method: "POST", cookie: svA.cookie, ip: "10.72.0.7", body: { listing_id: creditTargetListing.id, meetup_spot_id: 2, scheduled_meetup_at: futureIso(), payment_method: "CREDIT_SWAP" } });
+    const oSwap2 = await req("/orders", { method: "POST", cookie: svA.cookie, ip: "10.72.0.7", body: { listing_id: creditTargetListing.id, meetup_spot_id: 2, scheduled_meetup_at: nearMeetupIso(), payment_method: "CREDIT_SWAP" } });
     assert.equal(oSwap2.status, 201);
     const c2 = await req(`/orders/${oSwap2.data.data.order.id}/confirm`, { method: "PATCH", cookie: svB.cookie, ip: "10.72.0.7" });
     await req(`/orders/${oSwap2.data.data.order.id}/handover-verify`, { method: "POST", cookie: svA.cookie, ip: "10.72.0.7", body: { qr_token: c2.data.data.handover_qr_token } });
@@ -335,7 +340,7 @@ try {
     for (const step of ["page_view", "product_view", "initiate_trade", "begin_checkout"]) {
       await req("/events", { method: "POST", cookie: svB.cookie, ip: "10.73.0.2", body: { session_id: biSess, event_type: step, listing_id: lVnd.id, course_id: 16, utm_source: "zalo", device_type: "desktop" } });
     }
-    const oVnd = (await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.73.0.2", body: { listing_id: lVnd.id, meetup_spot_id: 4, scheduled_meetup_at: futureIso(), payment_method: "VND_QR", session_id: biSess, utm_source: "zalo" } })).data.data.order;
+    const oVnd = (await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.73.0.2", body: { listing_id: lVnd.id, meetup_spot_id: 4, scheduled_meetup_at: nearMeetupIso(), payment_method: "VND_QR", session_id: biSess, utm_source: "zalo" } })).data.data.order;
 
     // C5: Sandbox simulate (goi noi bo qua C6)
     const sim = await req("/payments/sandbox/simulate", { method: "POST", cookie: svB.cookie, ip: "10.73.0.2", apiId: "C5", apiDesc: "VietQR sandbox pay", body: { order_code: oVnd.order_code } });
@@ -365,12 +370,14 @@ try {
 
     // Cover not C9, C10, E1, E3, E2, E6, A4 cho du tron 30/30 endpoints
     const lEx = (await req("/listings", { method: "POST", cookie: svC.cookie, ip: "10.73.0.4", body: { course_id: 16, preferred_spot_id: 1, title: `Exception Flow C9/C10 ${STAMP}`, category: "NOTES", condition_percent: 85, trade_mode: "CREDIT", price_credit: 2 } })).data.data.listing;
-    const oNs = (await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.73.0.4", body: { listing_id: lEx.id, meetup_spot_id: 1, scheduled_meetup_at: futureIso(), payment_method: "CREDIT_SWAP" } })).data.data.order;
+    const oNs = (await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.73.0.4", body: { listing_id: lEx.id, meetup_spot_id: 1, scheduled_meetup_at: soonIso(220), payment_method: "CREDIT_SWAP" } })).data.data.order;
     await req(`/orders/${oNs.id}/confirm`, { method: "PATCH", cookie: svC.cookie, ip: "10.73.0.4" });
+    assert.equal((await req(`/orders/${oNs.id}/cancel-noshow`, { method: "POST", cookie: svB.cookie, ip: "10.73.0.4", body: { offender_role: "SELLER", note: "Bao som" } })).status, 400);
+    await sleep(260);
     const nsRes = await req(`/orders/${oNs.id}/cancel-noshow`, { method: "POST", cookie: svB.cookie, ip: "10.73.0.4", apiId: "C9", apiDesc: "Report NO_SHOW", body: { offender_role: "SELLER", note: "Tre hen" } });
     assert.equal(nsRes.status, 200);
 
-    const oDisp = (await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.73.0.4", body: { listing_id: lEx.id, meetup_spot_id: 1, scheduled_meetup_at: futureIso(), payment_method: "CREDIT_SWAP" } })).data.data.order;
+    const oDisp = (await req("/orders", { method: "POST", cookie: svB.cookie, ip: "10.73.0.4", body: { listing_id: lEx.id, meetup_spot_id: 1, scheduled_meetup_at: nearMeetupIso(), payment_method: "CREDIT_SWAP" } })).data.data.order;
     await req(`/orders/${oDisp.id}/confirm`, { method: "PATCH", cookie: svC.cookie, ip: "10.73.0.4" });
     const dispRes = await req(`/orders/${oDisp.id}/dispute`, { method: "POST", cookie: svB.cookie, ip: "10.73.0.4", apiId: "C10", apiDesc: "Open DISPUTED", body: { reason_note: "Sai mo ta sach" } });
     assert.equal(dispRes.status, 200);

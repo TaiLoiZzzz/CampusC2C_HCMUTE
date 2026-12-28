@@ -20,6 +20,7 @@ export const TTL_RULES = {
   OTP_MINUTES: 10,
   VIETQR_MINUTES: 15, // giu cho chuyen khoan vietqr 15p thoi
   HANDOVER_QR_DAYS: 14,
+  HANDOVER_EARLY_MINUTES: 30, // chi cho xac nhan / khieu nai tu 30p truoc gio hen
   JWT_DAYS: 7,
 };
 

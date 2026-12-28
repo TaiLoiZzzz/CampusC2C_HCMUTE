@@ -84,16 +84,18 @@ async function run() {
   assert.equal(okBoost.data.data.credit_balance_after, 0);
 
   // 7. Sua client_price / amount_credit -> 403 PRICE_TAMPERING_DETECTED + Bad ID -> 400
-  const futureTime = new Date(Date.now() + 86400_000).toISOString();
+  const nearTime = new Date(Date.now() + 15 * 60_000).toISOString();
+  const soonTime = () => new Date(Date.now() + 200).toISOString();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.equal((await req("/orders/abc", { cookie: s2.cookie })).status, 400);
-  const tamper = await req("/orders", { method: "POST", cookie: s2.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: futureTime, payment_method: "VND_QR", client_price: 0 } });
+  const tamper = await req("/orders", { method: "POST", cookie: s2.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: nearTime, payment_method: "VND_QR", client_price: 0 } });
   assert.equal(tamper.status, 403);
-  assert.equal((await req("/orders", { method: "POST", cookie: s2.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: futureTime, payment_method: "CREDIT_SWAP", amount_credit: 0 } })).status, 403);
+  assert.equal((await req("/orders", { method: "POST", cookie: s2.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: nearTime, payment_method: "CREDIT_SWAP", amount_credit: 0 } })).status, 403);
 
   // 8. Race condition song song -> 1 thang (201), 1 thua (409)
   const [r1, r2] = await Promise.all([
-    req("/orders", { method: "POST", cookie: s2.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: futureTime, payment_method: "VND_QR" } }),
-    req("/orders", { method: "POST", cookie: s3.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: futureTime, payment_method: "VND_QR" } }),
+    req("/orders", { method: "POST", cookie: s2.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: nearTime, payment_method: "VND_QR" } }),
+    req("/orders", { method: "POST", cookie: s3.cookie, body: { listing_id: lid, meetup_spot_id: 4, scheduled_meetup_at: nearTime, payment_method: "VND_QR" } }),
   ]);
   assert.deepEqual([r1.status, r2.status].sort(), [201, 409]);
   const buyerCookie = r1.status === 201 ? s2.cookie : s3.cookie;
@@ -132,12 +134,13 @@ async function run() {
   const l2 = await req("/listings", { method: "POST", cookie: u1Otp.cookie, body: { course_id: 16, preferred_spot_id: 1, title: `Sách Credit ${STAMP}`, category: "TEXTBOOK", condition_percent: 90, trade_mode: "CREDIT", price_credit: 3 } });
   const lid2 = l2.data.data.listing.id;
 
-  const ordNoShow = await req("/orders", { method: "POST", cookie: u2Otp.cookie, body: { listing_id: lid2, meetup_spot_id: 1, scheduled_meetup_at: futureTime, payment_method: "CREDIT_SWAP" } });
+  const ordNoShow = await req("/orders", { method: "POST", cookie: u2Otp.cookie, body: { listing_id: lid2, meetup_spot_id: 1, scheduled_meetup_at: soonTime(), payment_method: "CREDIT_SWAP" } });
   assert.equal((await req(`/orders/${ordNoShow.data.data.order.id}/confirm`, { method: "PATCH", cookie: u1Otp.cookie })).status, 200);
+  await sleep(250);
   assert.equal((await req(`/orders/${ordNoShow.data.data.order.id}/cancel-noshow`, { method: "POST", cookie: u2Otp.cookie, body: { offender_role: "SELLER", note: "Vắng mặt" } })).status, 200);
   assert.equal((await req("/auth/me", { cookie: u2Otp.cookie })).data.data.user.credit_balance, 5);
 
-  const ordDisp = await req("/orders", { method: "POST", cookie: u2Otp.cookie, body: { listing_id: lid2, meetup_spot_id: 4, scheduled_meetup_at: futureTime, payment_method: "CREDIT_SWAP" } });
+  const ordDisp = await req("/orders", { method: "POST", cookie: u2Otp.cookie, body: { listing_id: lid2, meetup_spot_id: 4, scheduled_meetup_at: nearTime, payment_method: "CREDIT_SWAP" } });
   assert.equal((await req(`/orders/${ordDisp.data.data.order.id}/confirm`, { method: "PATCH", cookie: u1Otp.cookie })).status, 200);
   assert.equal((await req(`/orders/${ordDisp.data.data.order.id}/dispute`, { method: "POST", cookie: u2Otp.cookie, body: { reason_note: "Thiếu 10 trang cuối." } })).data.data.status, "DISPUTED");
   assert.ok((await req("/admin/moderation", { cookie: admin.cookie })).data.data.disputed_orders.some((d) => d.id === ordDisp.data.data.order.id));

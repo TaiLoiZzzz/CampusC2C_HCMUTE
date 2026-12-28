@@ -36,6 +36,7 @@ export interface OrderBase {
   status: OrderStatus;
   cancel_reason: CancelReason | null;
   handover_qr_token: string | null;
+  has_handover_qr?: boolean;
   expires_at: string | null;
   created_at: string;
   confirmed_at: string | null;

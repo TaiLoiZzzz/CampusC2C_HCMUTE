@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Check, Copy, FileText, QrCode, ShieldAlert } from "lucide-react";
+import { Check, Clock, Copy, FileText, QrCode, ShieldAlert } from "lucide-react";
 import { apiFetch, ApiClientError, getReceiptPdfUrl } from "@/lib/apiClient";
+import { formatDateTimeVi } from "@/lib/formatters";
 import { trackFunnelEvent } from "@/lib/utmTracker";
 import type { OrderDetail } from "@/types";
 
@@ -14,19 +15,29 @@ interface HandoverQrSectionProps {
   onCompleted: () => Promise<void>;
 }
 
+const EARLY_WINDOW_MS = 30 * 60 * 1000;
+
 export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: HandoverQrSectionProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [tokenInput, setTokenInput] = useState("");
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const qrIssued = Boolean(order.has_handover_qr || order.handover_qr_token);
 
   useEffect(() => {
-    if (!order.handover_qr_token) return;
+    const t = window.setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (!isSeller || !order.handover_qr_token) return;
     QRCode.toDataURL(order.handover_qr_token, { width: 240, margin: 4 })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(""));
-  }, [order.handover_qr_token]);
+  }, [isSeller, order.handover_qr_token]);
 
   async function handleCopyToken() {
     if (!order.handover_qr_token) return;
@@ -53,7 +64,14 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
     }
   }
 
-  if (!order.handover_qr_token) return null;
+  if (!qrIssued) return null;
+
+  const meetupMs = new Date(order.scheduled_meetup_at).getTime();
+  const openAtMs = Number.isFinite(meetupMs) ? meetupMs - EARLY_WINDOW_MS : 0;
+  const isBeforeWindow = Number.isFinite(meetupMs) && nowMs < openAtMs;
+  const windowOpenTimeLabel = Number.isFinite(openAtMs)
+    ? formatDateTimeVi(new Date(openAtMs).toISOString())
+    : "";
 
   return (
     <section className="rounded-[14px] border border-[#99F6E4] bg-white p-5">
@@ -64,8 +82,8 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
             Biên nhận đơn hàng & Mã QR bàn giao
           </h2>
           <p className="mt-0.5 text-xs text-[#475569]">
-            Mã QR có hiệu lực trong 14 ngày. Chỉ xác nhận nhận hàng sau khi đã kiểm tra đúng tình
-            trạng sách tại điểm hẹn.
+            Mã QR do Người bán nắm giữ riêng tư (hiệu lực 14 ngày). Chỉ xác nhận trong khung 30 phút
+            trước giờ hẹn sau khi kiểm tra đúng sách.
           </p>
         </div>
 
@@ -76,13 +94,13 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
           className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-[#F8FAFC]"
         >
           <FileText className="h-4 w-4 text-[#005A9C]" aria-hidden="true" />
-          Tải Biên nhận đơn hàng (PDF)
+          {isSeller ? "Tải Phiếu bàn giao kèm QR (PDF)" : "Tải Biên nhận đơn hàng (PDF)"}
         </a>
       </div>
 
       {order.status === "MEETUP_SCHEDULED" ? (
         <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
-          {isSeller ? (
+          {isSeller && order.handover_qr_token ? (
             <div className="flex flex-col items-center rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 md:col-span-6">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#0F766E]">
                 Mã QR dành cho Người bán đưa Người mua quét
@@ -98,6 +116,9 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
                   />
                 </div>
               ) : null}
+              <p className="mt-2.5 text-center text-xs text-[#475569]">
+                Chỉ xuất trình mã này cho Người mua khi đã gặp mặt trực tiếp và giao sách.
+              </p>
               <button
                 type="button"
                 onClick={handleCopyToken}
@@ -120,9 +141,21 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
                 Xác nhận đã nhận đúng sách (Người mua)
               </h3>
               <p className="text-xs text-[#475569]">
-                Quét mã QR trên màn hình Người bán hoặc trên Biên nhận PDF để lấy mã xác nhận và hoàn
-                tất đơn hàng.
+                Quét mã QR trực tiếp từ màn hình hoặc phiếu PDF của Người bán khi hai bên gặp nhau tại
+                điểm hẹn để hoàn tất đơn hàng.
               </p>
+
+              {isBeforeWindow ? (
+                <div className="flex items-start gap-2 rounded-[10px] border border-[#FDE68A] bg-[#FEF3C7] p-3 text-xs font-medium text-[#92400E]">
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Chưa đến thời gian bàn giao. Cửa sổ xác nhận sẽ mở từ{" "}
+                    <strong className="tabular-nums">{windowOpenTimeLabel}</strong> (30 phút trước giờ
+                    hẹn).
+                  </span>
+                </div>
+              ) : null}
+
               <div>
                 <label htmlFor="qr-token-input" className="mb-1 block text-xs font-semibold text-[#0F172A]">
                   Mã xác nhận nhận hàng
@@ -131,10 +164,11 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
                   id="qr-token-input"
                   rows={3}
                   required
+                  disabled={isBeforeWindow}
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
                   placeholder="Dán mã xác nhận lấy từ mã QR của người bán..."
-                  className="w-full rounded-[10px] border border-[#CBD5E1] bg-white p-3 font-mono text-xs text-[#0F172A] focus:border-[#005A9C] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#CBD5E1] bg-white p-3 font-mono text-xs text-[#0F172A] focus:border-[#005A9C] focus:outline-none disabled:bg-[#F1F5F9]"
                 />
               </div>
 
@@ -150,10 +184,14 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || isBeforeWindow}
                 className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[10px] bg-[#0F766E] px-4 text-sm font-semibold text-white transition hover:bg-[#0D5E57] disabled:opacity-60"
               >
-                {submitting ? "Đang xác thực đơn hàng..." : "Xác nhận đã nhận sách & Hoàn tất"}
+                {isBeforeWindow
+                  ? `Mở xác nhận từ ${windowOpenTimeLabel}`
+                  : submitting
+                  ? "Đang xác thực đơn hàng..."
+                  : "Xác nhận đã nhận sách & Hoàn tất"}
               </button>
             </form>
           ) : null}

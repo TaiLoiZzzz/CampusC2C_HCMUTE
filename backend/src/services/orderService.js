@@ -24,21 +24,32 @@ function assertOrderParticipant(db, order, user, ip) {
   }
 }
 
-// c1: danh sach don cua nguoi dung (loc theo vai tro va trang thai)
+// c1: danh sach don cua nguoi dung (loc theo vai tro va trang thai, che handover_qr_token khi khong phai nguoi ban)
 export function listUserOrders(db, userId, query = {}) {
   expireOverdueVietQrOrders(db);
   const statusFilter = query.status && ALLOWED_ORDER_STATUSES.includes(String(query.status)) ? String(query.status) : null;
-  return orderRepo.listByUser(db, userId, query.role || "all", statusFilter);
+  return orderRepo.listByUser(db, userId, query.role || "all", statusFilter).map((o) => ({
+    ...o,
+    has_handover_qr: Boolean(o.handover_qr_token),
+    handover_qr_token: o.seller_id === userId ? o.handover_qr_token : null,
+  }));
 }
 
-// c2: chi tiet don + che bot email pii + thong tin vietqr sandbox neu dang cho thanh toan
+// c2: chi tiet don + che bot email pii + chi tra handover_qr_token cho nguoi ban + thong tin vietqr neu can
 export function getOrderDetail(db, orderId, user, ip) {
   expireOverdueVietQrOrders(db);
   const raw = orderRepo.findDetailById(db, orderId);
   if (!raw) throw new AppError(404, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng.");
   assertOrderParticipant(db, raw, user, ip);
 
-  const order = { ...raw, buyer_email: maskEmail(raw.buyer_email), seller_email: maskEmail(raw.seller_email) };
+  const isSeller = raw.seller_id === user.id;
+  const order = {
+    ...raw,
+    buyer_email: maskEmail(raw.buyer_email),
+    seller_email: maskEmail(raw.seller_email),
+    has_handover_qr: Boolean(raw.handover_qr_token),
+    handover_qr_token: isSeller ? raw.handover_qr_token : null,
+  };
   const transactions = paymentRepo.listPublicByOrderId(db, order.id);
   const needQr = order.payment_method === "VND_QR" && ["PENDING", "CONFIRMED"].includes(order.status);
 
@@ -173,6 +184,17 @@ export function verifyHandoverQr(db, orderId, buyerId, qrToken, ip) {
     }
     if (o.status !== "MEETUP_SCHEDULED") throw new AppError(400, "INVALID_ORDER_STATE", "Đơn hàng không ở trạng thái chờ bàn giao.");
 
+    // chi cho phep xac nhan trong khung tu 30 phut truoc gio hen gap tro di
+    const meetupMs = new Date(o.scheduled_meetup_at).getTime();
+    const earlyWindowMs = TTL_RULES.HANDOVER_EARLY_MINUTES * 60 * 1000;
+    if (Number.isFinite(meetupMs) && Date.now() < meetupMs - earlyWindowMs) {
+      throw new AppError(
+        400,
+        "HANDOVER_TOO_EARLY",
+        `Chỉ có thể xác nhận nhận hàng từ ${TTL_RULES.HANDOVER_EARLY_MINUTES} phút trước giờ hẹn gặp (${o.scheduled_meetup_at}).`
+      );
+    }
+
     const verified = verifyHandoverQrToken(qrToken);
     const matchesOrder =
       verified &&
@@ -226,6 +248,16 @@ export function reportNoShow(db, orderId, user, payload, ip) {
       throw new AppError(400, "INVALID_ORDER_STATE", "Trạng thái đơn không thể báo NO_SHOW.");
     }
 
+    // khong cho bao doi tac vang mat truoc khi den gio hen da thoa thuan (tru admin xu ly)
+    const meetupMs = new Date(o.scheduled_meetup_at).getTime();
+    if (user.role !== "ADMIN" && Number.isFinite(meetupMs) && Date.now() < meetupMs) {
+      throw new AppError(
+        400,
+        "NOSHOW_TOO_EARLY",
+        `Không thể báo đối tác vắng mặt trước giờ hẹn gặp (${o.scheduled_meetup_at}).`
+      );
+    }
+
     const now = nowIso();
     const offenderId = offender_role === "BUYER" ? o.buyer_id : o.seller_id;
     orderRepo.markCancelled(db, orderId, "NO_SHOW");
@@ -257,6 +289,16 @@ export function openDispute(db, orderId, buyerId, reasonNote, ip) {
       );
     }
     if (o.status !== "MEETUP_SCHEDULED") throw new AppError(400, "INVALID_ORDER_STATE", "Chỉ khiếu nại khi đang ở bước hẹn gặp.");
+
+    const meetupMs = new Date(o.scheduled_meetup_at).getTime();
+    const earlyWindowMs = TTL_RULES.HANDOVER_EARLY_MINUTES * 60 * 1000;
+    if (Number.isFinite(meetupMs) && Date.now() < meetupMs - earlyWindowMs) {
+      throw new AppError(
+        400,
+        "DISPUTE_TOO_EARLY",
+        `Chỉ có thể mở khiếu nại khi đã đến khung giờ hẹn gặp (từ ${TTL_RULES.HANDOVER_EARLY_MINUTES} phút trước giờ hẹn).`
+      );
+    }
 
     orderRepo.markDisputed(db, orderId);
     logAudit(db, { actorId: buyerId, action: "ORDER_DISPUTED", severity: "MEDIUM", targetType: "order", targetId: orderId, ipAddress: ip, details: { reason_note: cleanReason } });

@@ -14,5 +14,5 @@ export const openDispute = (req, res) => sendOk(res, orderService.openDispute(ge
 
 export async function downloadReceiptPdf(req, res) {
   const order = orderService.loadOrderForReceipt(getDb(), req.paramId, req.user, getClientIp(req));
-  await streamOrderReceiptPdf(res, order);
+  await streamOrderReceiptPdf(res, order, { isSeller: order.seller_id === req.user.id });
 }
