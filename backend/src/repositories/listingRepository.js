@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { parsePositiveId, slugify } from "../utils/response.js";
 
+const ACTIVE_BOOST_EXPR = "CASE WHEN l.is_boosted = 1 AND (l.boost_expires_at IS NULL OR l.boost_expires_at > ?) THEN 1 ELSE 0 END";
+
 // loc danh sach tin dang active + phan trang + xep tin boost len dau
 export function searchActive(db, filters, now) {
   // chan truoc case ?page=abc hay ?limit=xyz lam nan roi xuong sqlite
@@ -39,14 +41,14 @@ export function searchActive(db, filters, now) {
   // ko select email nguoi ban de giu kin pii cong khai
   const rows = db.prepare(`
     SELECT l.id, l.slug, l.title, l.category, l.condition_percent, l.trade_mode, l.price_vnd, l.price_credit,
-           l.quantity, l.status, l.is_boosted, l.boost_expires_at, l.image_url, l.created_at,
+           l.quantity, l.status, ${ACTIVE_BOOST_EXPR} AS is_boosted, l.boost_expires_at, l.image_url, l.created_at,
            c.id AS course_id, c.course_code, c.course_name, c.slug AS course_slug, c.scope_type,
            m.id AS spot_id, m.code AS spot_code, m.name AS spot_name, m.zone_type, m.lat, m.lng,
            u.id AS seller_id, u.full_name AS seller_name, f_seller.code AS seller_faculty, u.trust_score AS seller_trust, u.is_verified AS seller_verified
     ${baseFrom}
-    ORDER BY CASE WHEN l.is_boosted = 1 AND (l.boost_expires_at IS NULL OR l.boost_expires_at > ?) THEN 1 ELSE 0 END DESC, l.created_at DESC
+    ORDER BY ${ACTIVE_BOOST_EXPR} DESC, l.created_at DESC
     LIMIT ? OFFSET ?
-  `).all(...params, now, limit, offset);
+  `).all(now, ...params, now, limit, offset);
 
   return { rows, meta: { page, limit, total } };
 }
@@ -55,22 +57,22 @@ export function searchActive(db, filters, now) {
 export function findActiveByCourseId(db, courseId, now) {
   return db.prepare(`
     SELECT l.id, l.slug, l.title, l.category, l.condition_percent, l.trade_mode, l.price_vnd, l.price_credit,
-           l.quantity, l.status, l.is_boosted, l.boost_expires_at, l.image_url, l.created_at,
+           l.quantity, l.status, ${ACTIVE_BOOST_EXPR} AS is_boosted, l.boost_expires_at, l.image_url, l.created_at,
            u.id AS seller_id, u.full_name AS seller_name, u.trust_score AS seller_trust, f.code AS seller_faculty,
            m.code AS spot_code, m.name AS spot_name, m.zone_type AS spot_zone
     FROM listings l
     JOIN users u ON u.id = l.seller_id JOIN faculties f ON f.id = u.faculty_id JOIN meetup_spots m ON m.id = l.preferred_spot_id
     WHERE l.course_id = ? AND l.status = 'ACTIVE' AND l.quantity = 1
-    ORDER BY CASE WHEN l.is_boosted = 1 AND (l.boost_expires_at IS NULL OR l.boost_expires_at > ?) THEN 1 ELSE 0 END DESC, l.created_at DESC
-  `).all(courseId, now);
+    ORDER BY ${ACTIVE_BOOST_EXPR} DESC, l.created_at DESC
+  `).all(now, courseId, now);
 }
 
 // chi tiet tin cho ssr + json-ld, tin bi admin hidden thi giau luon
-export function findDetailBySlug(db, slug) {
+export function findDetailBySlug(db, slug, now) {
   return db.prepare(`
     SELECT l.id, l.seller_id, l.course_id, l.preferred_spot_id, l.slug, l.title, l.description,
            l.category, l.condition_percent, l.trade_mode, l.price_vnd, l.price_credit, l.quantity,
-           l.status, l.is_boosted, l.boost_expires_at, l.image_url, l.created_at,
+           l.status, ${ACTIVE_BOOST_EXPR} AS is_boosted, l.boost_expires_at, l.image_url, l.created_at,
            c.course_code, c.course_name, c.credits, c.slug AS course_slug, c.scope_type, fc.code AS course_faculty_code,
            m.code AS spot_code, m.name AS spot_name, m.lat, m.lng, m.zone_type,
            u.full_name AS seller_name, f.code AS seller_faculty, u.trust_score AS seller_trust, u.is_verified AS seller_verified
@@ -79,7 +81,7 @@ export function findDetailBySlug(db, slug) {
     JOIN meetup_spots m ON m.id = l.preferred_spot_id
     JOIN users u ON u.id = l.seller_id JOIN faculties f ON f.id = u.faculty_id
     WHERE l.slug = ? AND l.status != 'HIDDEN'
-  `).get(slug);
+  `).get(now, slug);
 }
 
 export function findById(db, id) {

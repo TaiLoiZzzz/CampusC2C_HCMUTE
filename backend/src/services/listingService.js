@@ -26,7 +26,7 @@ export function listActiveListings(db, query, currentUser) {
 // b3: chi tiet tin theo slug + review nguoi ban + 3 tin goi y cung mon
 export function getListingDetail(db, slug) {
   expireOverdueVietQrOrders(db);
-  const listing = listingRepo.findDetailBySlug(db, slug);
+  const listing = listingRepo.findDetailBySlug(db, slug, nowIso());
   if (!listing) throw new AppError(404, "LISTING_NOT_FOUND", "Không tìm thấy tin đăng.");
   const { agg, reviews } = listingRepo.findSellerReviews(db, listing.seller_id);
   const alternative_listings = listingRepo.findAlternativesByCourse(db, listing.course_id, listing.id);
