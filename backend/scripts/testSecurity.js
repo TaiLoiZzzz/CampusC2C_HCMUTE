@@ -29,9 +29,9 @@ async function run() {
   assert.equal((await req("/auth/register", { method: "POST", body: { email: "xssonly@hcmute.edu.vn", password: "Password1", full_name: "<script>alert(1)</script>", faculty_id: 1 } })).status, 400);
 
   // 2. Dang nhap Admin + Sinh vien mau da seed
-  const admin = await req("/auth/login", { method: "POST", body: { email: "admin@hcmute.edu.vn", password: "Admin@2026" } });
-  const s1 = await req("/auth/login", { method: "POST", body: { email: "23110002@student.hcmute.edu.vn", password: "Student@2026" } });
-  const s2 = await req("/auth/login", { method: "POST", body: { email: "23110003@student.hcmute.edu.vn", password: "Student@2026" } });
+  const admin = await req("/auth/login", { method: "POST", body: { email: "quachtailoi999@gmail.com", password: "Admin@2026" } });
+  const s1 = await req("/auth/login", { method: "POST", body: { email: "24110260@student.hcmute.edu.vn", password: "Student@2026" } });
+  const s2 = await req("/auth/login", { method: "POST", body: { email: "24110276@student.hcmute.edu.vn", password: "Student@2026" } });
   const s3 = await req("/auth/login", { method: "POST", body: { email: "23110004@student.hcmute.edu.vn", password: "Student@2026" } });
   assert.equal(admin.status, 200);
   assert.equal(s1.status, 200);
