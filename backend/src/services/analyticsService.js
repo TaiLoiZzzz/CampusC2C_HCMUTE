@@ -5,18 +5,17 @@ import { parsePositiveId } from "../utils/response.js";
 
 const DAY_MS = 24 * 3600 * 1000;
 const VALID_DRILLDOWN_TYPES = new Set(["course", "spot", "faculty", "audit"]);
+const VALID_FUNNEL_STEPS = new Set(["page_view", "product_view", "initiate_trade", "begin_checkout", "purchase"]);
 
-// dung bo loc 6 chieu dung chung cho overview, charts va drilldown (chan NaN va keo dai toi hien tai o tuan 20)
+// dung bo loc da chieu dung chung cho overview, charts va drilldown (ho tro cross-filtering giua tat ca bieu do)
 function buildFilterSpec(db, query = {}) {
   const winStart = analyticsRepo.getMinEventIso(db) || new Date(Date.now() - 140 * DAY_MS).toISOString();
   const rawFrom = Number(query.weekFrom);
   const rawTo = Number(query.weekTo);
   let weekFrom = Number.isFinite(rawFrom) ? Math.min(20, Math.max(1, Math.trunc(rawFrom))) : 1;
   let weekTo = Number.isFinite(rawTo) ? Math.min(20, Math.max(weekFrom, Math.trunc(rawTo))) : 20;
-  let explicitWeek = false;
   if (query.week && /^W\d{1,2}$/i.test(String(query.week))) {
     weekFrom = weekTo = Math.min(20, Math.max(1, Number(String(query.week).slice(1))));
-    explicitWeek = true;
   }
 
   const startMs = new Date(winStart).getTime();
@@ -26,16 +25,42 @@ function buildFilterSpec(db, query = {}) {
   const toMs = weekTo === 20 ? Math.max(windowEndMs, Date.now() + 60_000) : windowEndMs;
   const toIso = new Date(toMs).toISOString().replace(/\.\d{3}Z$/, "Z");
 
-  const facultyId = query.facultyId ? parsePositiveId(query.facultyId) : null;
+  let facultyId = query.facultyId ? parsePositiveId(query.facultyId) : null;
+  if (!facultyId && query.facultyCode) {
+    facultyId = analyticsRepo.findFacultyIdByCode(db, String(query.facultyCode).trim().toUpperCase());
+  }
+  const courseCode = query.courseCode ? String(query.courseCode).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") : "";
+  const spotCode = query.spotCode ? String(query.spotCode).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") : "";
+  const funnelStep = query.funnelStep && VALID_FUNNEL_STEPS.has(String(query.funnelStep)) ? String(query.funnelStep) : "";
+
   const extraOrderWhere = [], extraOrderParams = [];
   if (facultyId) { extraOrderWhere.push("(bu.faculty_id = ? OR su.faculty_id = ?)"); extraOrderParams.push(facultyId, facultyId); }
+  if (courseCode) { extraOrderWhere.push("c.course_code = ?"); extraOrderParams.push(courseCode); }
+  if (spotCode) { extraOrderWhere.push("ms.code = ?"); extraOrderParams.push(spotCode); }
   if (query.category) { extraOrderWhere.push("l.category = ?"); extraOrderParams.push(query.category); }
   if (query.paymentMethod) { extraOrderWhere.push("o.payment_method = ?"); extraOrderParams.push(query.paymentMethod); }
   if (query.utmSource) { extraOrderWhere.push("o.utm_source = ?"); extraOrderParams.push(query.utmSource); }
+  if (funnelStep) {
+    extraOrderWhere.push("o.session_id IN (SELECT DISTINCT session_id FROM events WHERE event_type = ? AND session_id IS NOT NULL)");
+    extraOrderParams.push(funnelStep);
+  }
 
   const eventWhere = ["e.created_at >= ?", "e.created_at <= ?"], eventParams = [fromIso, toIso];
   if (query.utmSource) { eventWhere.push("e.utm_source = ?"); eventParams.push(query.utmSource); }
   if (facultyId) { eventWhere.push("(c.faculty_id = ? OR u_sel.faculty_id = ?)"); eventParams.push(facultyId, facultyId); }
+  if (courseCode) { eventWhere.push("c.course_code = ?"); eventParams.push(courseCode); }
+  if (spotCode) {
+    eventWhere.push("(ms.code = ? OR e.session_id IN (SELECT DISTINCT o2.session_id FROM orders o2 JOIN meetup_spots m2 ON m2.id = o2.meetup_spot_id WHERE m2.code = ? AND o2.session_id IS NOT NULL))");
+    eventParams.push(spotCode, spotCode);
+  }
+  if (query.paymentMethod) {
+    eventWhere.push("e.session_id IN (SELECT DISTINCT session_id FROM orders WHERE payment_method = ? AND session_id IS NOT NULL)");
+    eventParams.push(query.paymentMethod);
+  }
+  if (funnelStep) {
+    eventWhere.push("e.session_id IN (SELECT DISTINCT session_id FROM events WHERE event_type = ? AND session_id IS NOT NULL)");
+    eventParams.push(funnelStep);
+  }
 
   return {
     winStart, fromIso, toIso,

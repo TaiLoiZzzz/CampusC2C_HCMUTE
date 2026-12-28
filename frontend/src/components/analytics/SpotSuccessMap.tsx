@@ -8,10 +8,11 @@ import type { AnalyticsCharts } from "@/types";
 
 interface SpotSuccessMapProps {
   spots: AnalyticsCharts["meetup_spots_stats"];
+  selectedSpotCode?: string;
   onSelectSpotCode: (code: string) => void;
 }
 
-export default function SpotSuccessMap({ spots, onSelectSpotCode }: SpotSuccessMapProps) {
+export default function SpotSuccessMap({ spots, selectedSpotCode, onSelectSpotCode }: SpotSuccessMapProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -47,24 +48,26 @@ export default function SpotSuccessMap({ spots, onSelectSpotCode }: SpotSuccessM
 
     for (const s of spots) {
       const zoneCfg = ZONE_BADGE_MAP[s.zone_type] || ZONE_BADGE_MAP.CAMPUS_SAFE;
+      const isSelected = Boolean(selectedSpotCode && s.code === selectedSpotCode);
+      const dimmed = Boolean(selectedSpotCode && !isSelected);
       const marker = L.circleMarker([s.lat, s.lng], {
-        radius: 9,
-        color: "#0F172A",
-        weight: 2,
+        radius: isSelected ? 12 : 9,
+        color: isSelected ? "#0F172A" : "#FFFFFF",
+        weight: isSelected ? 3 : 2,
         fillColor: zoneCfg.pinColor,
-        fillOpacity: 0.9,
+        fillOpacity: dimmed ? 0.35 : 0.95,
       });
 
       marker.bindPopup(
         `<div style="font-size:12px;line-height:1.45">
           <strong>${s.name}</strong><br/>
-          Thành công: <strong>${s.success_rate}%</strong> (${s.completed} / NO_SHOW: ${s.no_show})
+          Thành công: <strong>${s.success_rate}%</strong> (${s.completed} hoàn tất / NO_SHOW: ${s.no_show})
         </div>`
       );
       marker.on("click", () => clickRef.current(s.code));
       marker.addTo(group);
     }
-  }, [spots]);
+  }, [spots, selectedSpotCode]);
 
   return <div ref={ref} className="h-[290px] w-full overflow-hidden rounded-[12px] border border-[#E2E8F0]" />;
 }

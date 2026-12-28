@@ -9,6 +9,9 @@ export interface AnalyticsFilters {
   weekTo?: number;
   week?: string;
   facultyId?: string;
+  courseCode?: string;
+  spotCode?: string;
+  funnelStep?: string;
   category?: ListingCategory | "";
   paymentMethod?: string;
   utmSource?: string;

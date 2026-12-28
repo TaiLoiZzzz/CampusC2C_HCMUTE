@@ -25,6 +25,9 @@ export function DrilldownDrawer({ spec, filters, onClose }: DrilldownDrawerProps
       if (filters.weekTo) params.set("weekTo", String(filters.weekTo));
     }
     if (filters.facultyId) params.set("facultyId", filters.facultyId);
+    if (filters.courseCode && spec.type !== "course") params.set("courseCode", filters.courseCode);
+    if (filters.spotCode && spec.type !== "spot") params.set("spotCode", filters.spotCode);
+    if (filters.funnelStep) params.set("funnelStep", filters.funnelStep);
     if (filters.category) params.set("category", filters.category);
     if (filters.paymentMethod) params.set("paymentMethod", filters.paymentMethod);
     if (filters.utmSource) params.set("utmSource", filters.utmSource);

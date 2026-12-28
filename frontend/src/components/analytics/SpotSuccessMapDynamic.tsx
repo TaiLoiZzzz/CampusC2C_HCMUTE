@@ -10,6 +10,7 @@ const SpotSuccessMap = dynamic(() => import("./SpotSuccessMap"), {
 
 export function SpotSuccessMapDynamic(props: {
   spots: AnalyticsCharts["meetup_spots_stats"];
+  selectedSpotCode?: string;
   onSelectSpotCode: (code: string) => void;
 }) {
   return <SpotSuccessMap {...props} />;
