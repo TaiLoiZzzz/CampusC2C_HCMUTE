@@ -11,6 +11,7 @@ import * as userRepo from "../repositories/userRepository.js";
 import { signHandoverQrToken, verifyHandoverQrToken } from "./hmacService.js";
 import { expireOverdueVietQrOrders } from "./orderExpireService.js";
 import { AppError } from "../utils/AppError.js";
+import { formatVnDateTime } from "../utils/dateTime.js";
 import { maskEmail, nowIso } from "../utils/response.js";
 
 const ALLOWED_ORDER_STATUSES = ["PENDING", "CONFIRMED", "PAID_ESCROW", "MEETUP_SCHEDULED", "COMPLETED", "CANCELLED", "DISPUTED"];
@@ -191,7 +192,7 @@ export function verifyHandoverQr(db, orderId, buyerId, qrToken, ip) {
       throw new AppError(
         400,
         "HANDOVER_TOO_EARLY",
-        `Chỉ có thể xác nhận nhận hàng từ ${TTL_RULES.HANDOVER_EARLY_MINUTES} phút trước giờ hẹn gặp (${o.scheduled_meetup_at}).`
+        `Chỉ có thể xác nhận nhận hàng từ ${TTL_RULES.HANDOVER_EARLY_MINUTES} phút trước giờ hẹn gặp (${formatVnDateTime(o.scheduled_meetup_at)}).`
       );
     }
 
@@ -254,7 +255,7 @@ export function reportNoShow(db, orderId, user, payload, ip) {
       throw new AppError(
         400,
         "NOSHOW_TOO_EARLY",
-        `Không thể báo đối tác vắng mặt trước giờ hẹn gặp (${o.scheduled_meetup_at}).`
+        `Không thể báo đối tác vắng mặt trước giờ hẹn gặp (${formatVnDateTime(o.scheduled_meetup_at)}).`
       );
     }
 

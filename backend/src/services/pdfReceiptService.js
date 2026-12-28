@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { AppError } from "../utils/AppError.js";
+import { formatVnDateTime } from "../utils/dateTime.js";
 import { maskEmail } from "../utils/response.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -62,7 +63,7 @@ export async function streamOrderReceiptPdf(res, o, { isSeller = false } = {}) {
   doc.text(`• Người bán: ${o.seller_name} (${o.seller_faculty} | Uy tín ${o.seller_trust}/100 | ${maskEmail(o.seller_email)})`);
   doc.text(`• Người mua: ${o.buyer_name} (${o.buyer_faculty} | Uy tín ${o.buyer_trust}/100 | ${maskEmail(o.buyer_email)})`);
   doc.text(`• Điểm hẹn: ${o.spot_name} (${o.zone_type} | ${o.lat}, ${o.lng})`);
-  doc.text(`• Giờ hẹn: ${o.scheduled_meetup_at}`);
+  doc.text(`• Giờ hẹn: ${formatVnDateTime(o.scheduled_meetup_at)}`);
   doc.moveDown(0.6);
 
   const vndFormatted = Number(o.amount_vnd || 0).toLocaleString("vi-VN");
