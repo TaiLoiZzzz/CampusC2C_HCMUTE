@@ -21,9 +21,9 @@ function buildFilterSpec(db, query = {}) {
 
   const startMs = new Date(winStart).getTime();
   const fromIso = new Date(startMs + (weekFrom - 1) * 7 * DAY_MS).toISOString().replace(/\.\d{3}Z$/, "Z");
-  // mo rong den hien tai neu chon den tuan 20 de don hang demo truc tiep luc bao ve ko bi lot ra ngoai
+  // mo rong den hien tai neu chon den tuan 20 (ke ca click o W20 tren heatmap) de don hang demo truc tiep luc bao ve ko bi lot ra ngoai
   const windowEndMs = startMs + weekTo * 7 * DAY_MS;
-  const toMs = !explicitWeek && weekTo === 20 ? Math.max(windowEndMs, Date.now() + 60_000) : windowEndMs;
+  const toMs = weekTo === 20 ? Math.max(windowEndMs, Date.now() + 60_000) : windowEndMs;
   const toIso = new Date(toMs).toISOString().replace(/\.\d{3}Z$/, "Z");
 
   const facultyId = query.facultyId ? parsePositiveId(query.facultyId) : null;

@@ -30,15 +30,25 @@ export function seedUsersAndReferrals(db) {
   const balances = new Map();
   const trustScores = new Map();
 
+  const DEMO_EMAILS = {
+    1: "quachtailoi999@gmail.com",
+    2: "24110260@student.hcmute.edu.vn",
+    3: "24110276@student.hcmute.edu.vn",
+  };
+
   for (let i = 1; i <= 40; i++) {
     const isAdmin = i === 1;
-    const isDemoTester = i >= 2 && i <= 4; // giu nguyen 3 luot dang tin cho may nick test 23110002-0004
+    const isDemoTester = i >= 2 && i <= 4; // giu nguyen 3 luot dang tin cho may nick demo 24110260, 24110276, 23110004
     const facultyId = isAdmin ? 1 : ((i - 2) % 5) + 1;
     const facultyCode = FACULTIES.find((f) => f.id === facultyId).code;
-    const email = isAdmin ? "admin@hcmute.edu.vn" : `2311${String(i).padStart(4, "0")}@student.hcmute.edu.vn`;
+    const email = DEMO_EMAILS[i] || `2311${String(i).padStart(4, "0")}@student.hcmute.edu.vn`;
     const fullName = isAdmin
-      ? "Quản trị viên Hệ thống"
-      : `${FIRST_NAMES[i % FIRST_NAMES.length]} ${MID_NAMES[(i * 3) % MID_NAMES.length]} ${LAST_NAMES[(i * 7) % LAST_NAMES.length]}`;
+      ? "Quách Tài Lợi (Admin)"
+      : i === 2
+        ? "Nguyễn Văn An (HS1 - 24110260)"
+        : i === 3
+          ? "Trần Minh Bình (HS2 - 24110276)"
+          : `${FIRST_NAMES[i % FIRST_NAMES.length]} ${MID_NAMES[(i * 3) % MID_NAMES.length]} ${LAST_NAMES[(i * 7) % LAST_NAMES.length]}`;
     const refCode = isAdmin ? "UTEADM01" : `UTE${facultyCode}${String(i).padStart(2, "0")}`;
     const createdAt = signupAt(i);
 

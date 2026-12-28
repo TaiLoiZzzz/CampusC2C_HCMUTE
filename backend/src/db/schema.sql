@@ -35,8 +35,8 @@ CREATE TABLE IF NOT EXISTS meetup_spots (
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  -- ep cung duoi .edu.vn ngay o tang db luon cho chac
-  email TEXT NOT NULL UNIQUE CHECK (email LIKE '%.edu.vn'),
+  -- ep cung duoi .edu.vn cho sinh vien, chi role ADMIN duoc dung email rieng
+  email TEXT NOT NULL UNIQUE CHECK (email LIKE '%.edu.vn' OR role = 'ADMIN'),
   password_hash TEXT NOT NULL,
   full_name TEXT NOT NULL,
   faculty_id INTEGER NOT NULL REFERENCES faculties(id),
