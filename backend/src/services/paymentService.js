@@ -45,6 +45,12 @@ export function processPaymentWebhook(db, body, ip) {
     const order = orderRepo.findByOrderCode(db, order_code);
     if (!order) throw new AppError(404, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng.");
     if (order.payment_method !== "VND_QR") throw new AppError(400, "INVALID_METHOD", "Đơn không dùng phương thức VietQR.");
+  if (["PAID_ESCROW", "MEETUP_SCHEDULED", "COMPLETED"].includes(order.status)) {
+    throw new AppError(409, "ORDER_ALREADY_PAID", "Đơn hàng này đã được thanh toán ký quỹ trước đó.");
+  }
+  if (!["PENDING", "CONFIRMED"].includes(order.status)) {
+    throw new AppError(409, "ORDER_EXPIRED_15M", "Đơn hàng không còn ở trạng thái chờ thanh toán.");
+  }
     if (["PAID_ESCROW", "MEETUP_SCHEDULED", "COMPLETED"].includes(order.status)) {
       throw new AppError(409, "ORDER_ALREADY_PAID", "Đơn hàng này đã được thanh toán ký quỹ trước đó.");
     }
@@ -92,6 +98,12 @@ export function simulateSandboxPayment(db, buyerId, orderCode, ip) {
     throw new AppError(403, "IDOR_FORBIDDEN", "Chỉ người mua của đơn mới được bấm giả lập thanh toán.");
   }
   if (order.payment_method !== "VND_QR") throw new AppError(400, "INVALID_METHOD", "Đơn không dùng phương thức VietQR.");
+  if (["PAID_ESCROW", "MEETUP_SCHEDULED", "COMPLETED"].includes(order.status)) {
+    throw new AppError(409, "ORDER_ALREADY_PAID", "Đơn hàng này đã được thanh toán ký quỹ trước đó.");
+  }
+  if (!["PENDING", "CONFIRMED"].includes(order.status)) {
+    throw new AppError(409, "ORDER_EXPIRED_15M", "Đơn hàng không còn ở trạng thái chờ thanh toán.");
+  }
 
   const payload = {
     order_code: order.order_code,

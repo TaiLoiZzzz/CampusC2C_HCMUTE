@@ -10,6 +10,8 @@
     "reset-db": "node scripts/initDb.js && node scripts/seed.js && node scripts/verifyDb.js",
     "test:security": "node scripts/testSecurity.js",
     "test:full": "node scripts/testFullE2E.js",
+    "test:deep": "node scripts/testDeepStress.js",
+    "test:all": "node scripts/verifyDb.js && node scripts/testFullE2E.js && node scripts/testDeepStress.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
   },
