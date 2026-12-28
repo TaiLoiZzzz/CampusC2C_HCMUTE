@@ -23,6 +23,8 @@ backend/uploads/listings/*
 
 # Next.js / Build / Logs
 frontend/.next/
+frontend/next-env.d.ts
+*.tsbuildinfo
 out/
 dist/
 *.log
