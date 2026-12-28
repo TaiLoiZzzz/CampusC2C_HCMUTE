@@ -63,19 +63,6 @@ export default async function HomePage({
   const items = rawItems.filter((item) => item.trade_mode !== "BARTER");
   const meta = listingsRes?.meta || { page: 1, limit: 12, total: items.length };
 
-  const buildPageHref = (nextPage: number) => {
-    const p = new URLSearchParams();
-    if (sp.q) p.set("q", sp.q);
-    if (sp.faculty) p.set("faculty", sp.faculty);
-    if (sp.scope) p.set("scope", sp.scope);
-    if (sp.course) p.set("course", sp.course);
-    if (sp.category) p.set("category", sp.category);
-    if (sp.trade_mode) p.set("trade_mode", sp.trade_mode);
-    if (sp.spot_id) p.set("spot_id", sp.spot_id);
-    p.set("page", String(nextPage));
-    return `/?${p.toString()}`;
-  };
-
   const quickCourses = filtersData.courses.slice(0, 6);
 
   return (
@@ -173,7 +160,8 @@ export default async function HomePage({
               page={meta.page}
               limit={meta.limit}
               total={meta.total}
-              buildHref={buildPageHref}
+              basePath="/"
+              query={sp as Record<string, string | undefined>}
             />
           </>
         )}
