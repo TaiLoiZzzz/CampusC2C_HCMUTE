@@ -29,6 +29,7 @@ fs.copyFileSync(sourceDbPath, testDbPath);
 process.env.DB_PATH = testDbRel;
 process.env.SMTP_MODE = "sandbox_preview";
 process.env.AUTH_RATE_LIMIT_MAX = "12";
+process.env.API_READ_RATE_LIMIT_MAX = "120";
 if (!process.env.JWT_SECRET) process.env.JWT_SECRET = "deep_jwt_secret";
 if (!process.env.WEBHOOK_HMAC_SECRET) process.env.WEBHOOK_HMAC_SECRET = "deep_webhook_secret";
 if (!process.env.QR_HMAC_SECRET) process.env.QR_HMAC_SECRET = "deep_qr_secret";

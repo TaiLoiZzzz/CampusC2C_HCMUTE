@@ -6,7 +6,7 @@ import express from "express";
 import helmet from "helmet";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { latencyTrackerMiddleware } from "./middleware/latencyTracker.js";
-import { apiLimiter } from "./middleware/rateLimit.js";
+import { apiReadLimiter, apiWriteLimiter } from "./middleware/rateLimit.js";
 import apiRouter from "./routes/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,7 +24,7 @@ export function createApp() {
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
   app.use(latencyTrackerMiddleware);
-  app.use("/api", apiLimiter, apiRouter);
+  app.use("/api", apiReadLimiter, apiWriteLimiter, apiRouter);
 
   app.use("/api", notFoundHandler);
   app.use(errorHandler);
