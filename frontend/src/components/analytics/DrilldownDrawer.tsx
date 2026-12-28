@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { apiFetch } from "@/lib/apiClient";
 import type { AnalyticsFilters } from "@/types";
+import { formatCellValue, getCellClass, getColumnLabel } from "./drilldownColumns";
 
 interface DrilldownDrawerProps {
   spec: { type: "course" | "spot" | "faculty" | "audit"; key: string; week?: string; title: string } | null;
@@ -48,9 +49,9 @@ export function DrilldownDrawer({ spec, filters, onClose }: DrilldownDrawerProps
       role="dialog"
       aria-modal="true"
       aria-labelledby="drilldown-title"
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/40"
+      className="fixed inset-0 z-50 !mt-0 flex justify-end bg-slate-900/40"
     >
-      <div className="flex h-full w-full max-w-2xl flex-col border-l border-[#E2E8F0] bg-white shadow-xl">
+      <div className="flex h-full w-full max-w-5xl flex-col border-l border-[#E2E8F0] bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
           <h2 id="drilldown-title" className="text-base font-bold text-[#0F172A]">
             {spec.title}
@@ -78,8 +79,8 @@ export function DrilldownDrawer({ spec, filters, onClose }: DrilldownDrawerProps
                 <thead>
                   <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] uppercase text-[#475569]">
                     {cols.map((c) => (
-                      <th key={c} className="px-3 py-2 font-semibold">
-                        {c}
+                      <th key={c} className="whitespace-nowrap px-3 py-2 font-semibold">
+                        {getColumnLabel(c)}
                       </th>
                     ))}
                   </tr>
@@ -88,8 +89,8 @@ export function DrilldownDrawer({ spec, filters, onClose }: DrilldownDrawerProps
                   {rows.map((r, i) => (
                     <tr key={i}>
                       {cols.map((c) => (
-                        <td key={c} className="px-3 py-2.5 text-[#0F172A] tabular-nums">
-                          {r[c] === null || r[c] === undefined ? "—" : String(r[c])}
+                        <td key={c} className={`px-3 py-2.5 text-[#0F172A] tabular-nums ${getCellClass(c)}`}>
+                          {formatCellValue(c, r[c])}
                         </td>
                       ))}
                     </tr>
