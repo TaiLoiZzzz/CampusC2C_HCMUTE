@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { Check, Clock, Copy, FileText, QrCode, ShieldAlert } from "lucide-react";
 import { apiFetch, ApiClientError, getReceiptPdfUrl } from "@/lib/apiClient";
 import { formatDateTimeVi } from "@/lib/formatters";
+import { HANDOVER_EARLY_MS } from "@/lib/orderRules";
 import { trackFunnelEvent } from "@/lib/utmTracker";
 import type { OrderDetail } from "@/types";
 
@@ -14,8 +15,6 @@ interface HandoverQrSectionProps {
   isSeller: boolean;
   onCompleted: () => Promise<void>;
 }
-
-const EARLY_WINDOW_MS = 30 * 60 * 1000;
 
 export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: HandoverQrSectionProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
@@ -67,7 +66,7 @@ export function HandoverQrSection({ order, isBuyer, isSeller, onCompleted }: Han
   if (!qrIssued) return null;
 
   const meetupMs = new Date(order.scheduled_meetup_at).getTime();
-  const openAtMs = Number.isFinite(meetupMs) ? meetupMs - EARLY_WINDOW_MS : 0;
+  const openAtMs = Number.isFinite(meetupMs) ? meetupMs - HANDOVER_EARLY_MS : 0;
   const isBeforeWindow = Number.isFinite(meetupMs) && nowMs < openAtMs;
   const windowOpenTimeLabel = Number.isFinite(openAtMs)
     ? formatDateTimeVi(new Date(openAtMs).toISOString())

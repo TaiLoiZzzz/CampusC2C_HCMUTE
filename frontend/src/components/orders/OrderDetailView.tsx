@@ -8,8 +8,10 @@ import { ZoneBadge } from "@/components/ui/StatusBadge";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
 import { PAYMENT_METHOD_META } from "@/lib/constants";
 import { formatCredit, formatDateTimeVi, formatVnd } from "@/lib/formatters";
+import { canCancelOrder, HANDOVER_EARLY_MS } from "@/lib/orderRules";
 import { useAuth } from "@/providers/AuthProvider";
 import type { OrderDetailResponse } from "@/types";
+import { CancelOrderSection } from "./CancelOrderSection";
 import { HandoverQrSection } from "./HandoverQrSection";
 import { OrderPaymentHistory } from "./OrderPaymentHistory";
 import { OrderStepper } from "./OrderStepper";
@@ -122,7 +124,8 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
   const canBuyerDispute = isBuyer && order.status === "MEETUP_SCHEDULED";
   const meetupMs = new Date(order.scheduled_meetup_at).getTime();
   const isBeforeMeetupTime = Number.isFinite(meetupMs) && Date.now() < meetupMs;
-  const isBeforeDisputeWindow = Number.isFinite(meetupMs) && Date.now() < meetupMs - 30 * 60_000;
+  const isBeforeDisputeWindow = Number.isFinite(meetupMs) && Date.now() < meetupMs - HANDOVER_EARLY_MS;
+  const canCancel = (isBuyer || isSeller) && canCancelOrder(order, Date.now());
 
   return (
     <div className="space-y-6">
@@ -272,6 +275,8 @@ export function OrderDetailView({ orderId }: { orderId: number }) {
       </div>
 
       <OrderPaymentHistory transactions={transactions} />
+
+      {canCancel ? <CancelOrderSection order={order} onCancelled={refreshEverything} /> : null}
 
       {canReportNoShow || canBuyerDispute ? (
         <section className="rounded-[14px] border border-[#E2E8F0] bg-white p-5">
