@@ -1,7 +1,7 @@
-import type { CourseScopeType, ZoneType } from "./catalog";
+import type { CourseScope, FacultyCode, ZoneType } from "./catalog";
 
 export type ListingCategory = "TEXTBOOK" | "EQUIPMENT" | "NOTES";
-export type TradeMode = "VND" | "CREDIT" | "BOTH";
+export type TradeMode = "VND" | "CREDIT" | "BOTH" | "BARTER";
 export type ListingStatus = "ACTIVE" | "RESERVED" | "SOLD" | "HIDDEN";
 
 export interface ListingCardItem {
@@ -10,7 +10,7 @@ export interface ListingCardItem {
   title: string;
   category: ListingCategory;
   condition_percent: number;
-  trade_mode: TradeMode | "BARTER";
+  trade_mode: TradeMode;
   price_vnd: number;
   price_credit: number;
   quantity: number;
@@ -23,7 +23,7 @@ export interface ListingCardItem {
   course_code?: string;
   course_name?: string;
   course_slug?: string;
-  scope_type?: CourseScopeType;
+  scope_type?: CourseScope;
   spot_id?: number;
   spot_code: string;
   spot_name: string;
@@ -33,9 +33,20 @@ export interface ListingCardItem {
   lng?: number;
   seller_id: number;
   seller_name: string;
-  seller_faculty: string;
+  seller_faculty: FacultyCode;
   seller_trust: number;
   seller_verified?: number;
+}
+
+export interface ListingAlternative {
+  id: number;
+  slug: string;
+  title: string;
+  condition_percent: number;
+  trade_mode: TradeMode;
+  price_vnd: number;
+  price_credit: number;
+  image_url: string | null;
 }
 
 export interface ListingDetail {
@@ -48,7 +59,7 @@ export interface ListingDetail {
   description: string | null;
   category: ListingCategory;
   condition_percent: number;
-  trade_mode: TradeMode | "BARTER";
+  trade_mode: TradeMode;
   price_vnd: number;
   price_credit: number;
   quantity: number;
@@ -61,15 +72,15 @@ export interface ListingDetail {
   course_name: string;
   credits: number;
   course_slug: string;
-  scope_type: CourseScopeType;
-  course_faculty_code: string | null;
+  scope_type: CourseScope;
+  course_faculty_code: FacultyCode | null;
   spot_code: string;
   spot_name: string;
   lat: number;
   lng: number;
   zone_type: ZoneType;
   seller_name: string;
-  seller_faculty: string;
+  seller_faculty: FacultyCode;
   seller_trust: number;
   seller_verified: number;
 }
@@ -79,47 +90,16 @@ export interface AggregateRating {
   review_count: number;
 }
 
-export interface SellerReview {
+export interface SellerReviewItem {
   csat_score: number;
   comment: string | null;
   created_at: string;
   reviewer_name: string;
 }
 
-export interface AlternativeListing {
-  id: number;
-  slug: string;
-  title: string;
-  condition_percent: number;
-  trade_mode: TradeMode | "BARTER";
-  price_vnd: number;
-  price_credit: number;
-  image_url: string | null;
-}
-
 export interface ListingDetailResponse {
   listing: ListingDetail;
   aggregate_rating: AggregateRating;
-  reviews: SellerReview[];
-  alternative_listings: AlternativeListing[];
-}
-
-export interface CreateListingPayload {
-  course_id: number;
-  preferred_spot_id: number;
-  title: string;
-  description?: string;
-  category: ListingCategory;
-  condition_percent: number;
-  trade_mode: TradeMode;
-  price_vnd: number;
-  price_credit: number;
-  image_url?: string | null;
-}
-
-export interface BoostListingResponse {
-  listing_id: number;
-  is_boosted: number;
-  boost_expires_at: string;
-  credit_balance_after: number;
+  reviews: SellerReviewItem[];
+  alternative_listings: ListingAlternative[];
 }

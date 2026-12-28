@@ -1,20 +1,20 @@
-import type { ZoneType } from "./catalog";
-import type { ListingCategory, ListingStatus } from "./listing";
-import type { CancelReason, OrderStatus, PaymentMethod } from "./order";
+import type { FacultyCode, ZoneType } from "./catalog";
+import type { ListingCategory, ListingStatus, TradeMode } from "./listing";
+import type { OrderBase } from "./order";
 
 export type AuditSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-export interface AnalyticsFilterParams {
+export interface AnalyticsFilters {
   weekFrom?: number;
   weekTo?: number;
   week?: string;
   facultyId?: string;
-  category?: string;
+  category?: ListingCategory | "";
   paymentMethod?: string;
   utmSource?: string;
 }
 
-export interface OverviewKpis {
+export interface AnalyticsOverview {
   net_revenue_vnd: number;
   credit_volume: number;
   aov_vnd: number;
@@ -32,108 +32,72 @@ export interface OverviewKpis {
   dispute_rate: number;
 }
 
-export interface HeatmapData {
-  weeks: string[];
-  courses: string[];
-  values: [number, number, number][];
-}
-
-export interface NetworkFacultyNode {
-  id: number;
-  code: string;
-  name: string;
-  total_orders: number;
-}
-
-export interface NetworkFacultyLink {
-  source: number;
-  target: number;
-  general_cnt: number;
-  weight: number;
-}
-
-export interface MeetupSpotStat {
-  id: number;
-  code: string;
-  name: string;
-  lat: number;
-  lng: number;
-  zone_type: ZoneType;
-  completed: number;
-  no_show: number;
-  total: number;
-  success_rate: number;
-}
-
-export interface FunnelStep {
-  step: "page_view" | "product_view" | "initiate_trade" | "begin_checkout" | "purchase";
-  sessions: number;
-}
-
-export interface WeeklySeriesPoint {
-  wk: number;
-  week: string;
-  vnd_revenue: number;
-  credit_volume: number;
-  orders_count: number;
-}
-
-export interface AuditLogRow {
-  id: number;
-  actor_id: number | null;
-  action: string;
-  severity: AuditSeverity;
-  target_type: string | null;
-  target_id: number | null;
-  ip_address: string | null;
-  details_json: string | null;
-  created_at: string;
-}
-
-export interface ChartsData {
-  heatmap_20w: HeatmapData;
-  network_graph_faculties: {
-    nodes: NetworkFacultyNode[];
-    links: NetworkFacultyLink[];
+export interface AnalyticsCharts {
+  heatmap_20w: {
+    weeks: string[];
+    courses: string[];
+    values: [number, number, number][];
   };
-  meetup_spots_stats: MeetupSpotStat[];
+  network_graph_faculties: {
+    nodes: { id: number; code: FacultyCode; name: string; total_orders: number }[];
+    links: { source: number; target: number; general_cnt: number; weight: number }[];
+  };
+  meetup_spots_stats: {
+    id: number;
+    code: string;
+    name: string;
+    lat: number;
+    lng: number;
+    zone_type: ZoneType;
+    completed: number;
+    no_show: number;
+    total: number;
+    success_rate: number;
+  }[];
   funnel_and_timeseries: {
-    funnel: FunnelStep[];
-    weekly_series: WeeklySeriesPoint[];
+    funnel: { step: string; sessions: number }[];
+    weekly_series: {
+      wk: number;
+      week: string;
+      vnd_revenue: number;
+      credit_volume: number;
+      orders_count: number;
+    }[];
   };
   security_audit: {
     summary: { action: string; severity: AuditSeverity; count: number }[];
     fraud_ips: { ip_address: string; attempts: number }[];
-    recent_logs: AuditLogRow[];
+    recent_logs: {
+      id: number;
+      actor_id: number | null;
+      action: string;
+      severity: AuditSeverity;
+      target_type: string | null;
+      target_id: number | null;
+      ip_address: string | null;
+      details_json: string | null;
+      created_at: string;
+    }[];
   };
 }
 
-export interface DisputedOrderRow {
-  id: number;
-  order_code: string;
-  listing_id: number;
+export interface ModerationDisputedOrder extends OrderBase {
   listing_title: string;
   course_code: string;
   spot_name: string;
-  payment_method: PaymentMethod | "BARTER_1_1";
-  amount_vnd: number;
-  amount_credit: number;
-  status: OrderStatus;
-  cancel_reason: CancelReason | null;
   buyer_name: string;
   buyer_trust: number;
   seller_name: string;
   seller_trust: number;
-  created_at: string;
 }
 
-export interface ModerationListingRow {
+export interface ModerationListing {
   id: number;
   slug: string;
   title: string;
   category: ListingCategory;
   status: ListingStatus;
-  trade_mode: string;
+  trade_mode: TradeMode;
   price_vnd: number;
   price_credit: number;
   created_at: string;
@@ -142,6 +106,6 @@ export interface ModerationListingRow {
 }
 
 export interface ModerationQueue {
-  disputed_orders: DisputedOrderRow[];
-  listings_for_review: ModerationListingRow[];
+  disputed_orders: ModerationDisputedOrder[];
+  listings_for_review: ModerationListing[];
 }

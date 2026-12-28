@@ -1,6 +1,6 @@
 export type UserRole = "STUDENT" | "ADMIN";
 
-export type CreditEntryType =
+export type LedgerEntryType =
   | "SIGNUP_BONUS"
   | "REFERRAL_BONUS"
   | "ESCROW_LOCK"
@@ -8,19 +8,29 @@ export type CreditEntryType =
   | "REFUND"
   | "BOOST_SPEND";
 
-export interface User {
+export interface UserPublic {
   id: number;
   email: string;
   full_name: string;
   faculty_id: number;
+  faculty_code?: string;
+  faculty_name?: string;
   role: UserRole;
   is_verified: number;
   free_post_quota: number;
   credit_balance: number;
   trust_score: number;
   referral_code: string;
-  faculty_code?: string;
-  faculty_name?: string;
+}
+
+export interface CreditLedgerEntry {
+  id: number;
+  order_id: number | null;
+  entry_type: LedgerEntryType;
+  delta_credit: number;
+  balance_after: number;
+  note: string | null;
+  created_at: string;
 }
 
 export interface ReferralStats {
@@ -29,18 +39,8 @@ export interface ReferralStats {
   rejected_fraud: number;
 }
 
-export interface CreditLedgerEntry {
-  id: number;
-  order_id: number | null;
-  entry_type: CreditEntryType;
-  delta_credit: number;
-  balance_after: number;
-  note: string | null;
-  created_at: string;
-}
-
 export interface ProfileDashboard {
-  user: User;
+  user: UserPublic;
   referral_stats: ReferralStats;
   recent_ledger: CreditLedgerEntry[];
 }

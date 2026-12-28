@@ -1,46 +1,53 @@
-@import "leaflet/dist/leaflet.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-muted: #f1f5f9;
-  --border-default: #e2e8f0;
-  --text-primary: #0f172a;
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #F1F5F9;
+  --border-default: #E2E8F0;
+  --text-primary: #0F172A;
   --text-secondary: #475569;
-  --brand-primary: #005a9c;
+  --brand-primary: #005A9C;
   --brand-hover: #004477;
-  --edu-bg: #f0f9ff;
-  --edu-fg: #0369a1;
-  --credit-bg: #fef3c7;
-  --credit-fg: #78350f;
-  --credit-ink: #b45309;
-  --teal-bg: #ccfbf1;
-  --teal-fg: #0f766e;
-  --danger-solid: #dc2626;
+  --brand-navy: #17457A;
+  --brand-gold: #FFD84D;
+  --edu-bg: #F0F9FF;
+  --edu-fg: #0369A1;
+  --credit-bg: #FEF3C7;
+  --credit-fg: #78350F;
+  --credit-ink: #B45309;
+  --teal-bg: #CCFBF1;
+  --teal-fg: #0F766E;
+  --danger-solid: #DC2626;
 }
 
-html,
-body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Chuan hoa kich thuoc cham toi thieu WCAG 44px va focus ring */
-.btn-focus {
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005A9C] focus-visible:ring-offset-2;
+/* Dam bao Leaflet hien thi dung trong khung container va khong che modal/header */
+.leaflet-container {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  z-index: 1;
 }
 
-/* Fix z-index Leaflet khong de de len sticky header */
-.leaflet-container {
-  z-index: 1;
-  font-family: var(--font-inter), system-ui, sans-serif;
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 10 !important;
 }
