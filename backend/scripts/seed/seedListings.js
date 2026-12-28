@@ -10,6 +10,21 @@ const EQUIP_TITLES = [
   "Kit thực hành Vi xử lý cơ bản",
 ];
 
+function resolveRealisticSeedImage(category, course, title) {
+  if (category === "NOTES") return "/images/products/notes-pack.webp";
+  if (category === "EQUIPMENT") {
+    if (title.includes("Casio")) return "/images/products/gear-calculator.webp";
+    if (title.includes("thước vẽ")) return "/images/products/gear-drafting.webp";
+    return "/images/products/gear-electronics.webp";
+  }
+  if (course.course_code.startsWith("MATH")) return "/images/products/book-math.webp";
+  if (course.course_code === "ECOM430984" || course.faculty_id === 4) return "/images/products/book-econ.webp";
+  if (course.faculty_id === 1) return "/images/products/book-it.webp";
+  if (course.faculty_id === 3) return "/images/products/book-elec.webp";
+  if (course.faculty_id === 2 || course.faculty_id === 5) return "/images/products/book-mech.webp";
+  return "/images/products/book-general.webp";
+}
+
 export function seedListings(db, { students, balances, recordLedger }) {
   const insListing = db.prepare(`
     INSERT INTO listings (id, seller_id, course_id, preferred_spot_id, slug, title, description, category, condition_percent, trade_mode, price_vnd, price_credit, quantity, status, is_boosted, boost_expires_at, image_url, created_at, updated_at)
@@ -25,9 +40,16 @@ export function seedListings(db, { students, balances, recordLedger }) {
       : students.filter((s) => s.id > 4);
     const seller = pick(matching.length ? matching : students);
 
-    const category = i > 85 ? "NOTES" : i > 65 ? "EQUIPMENT" : "TEXTBOOK";
+    const category =
+      i === 1 || i === 16
+        ? "TEXTBOOK"
+        : i % 5 === 0
+          ? "EQUIPMENT"
+          : i % 7 === 0
+            ? "NOTES"
+            : "TEXTBOOK";
     let tradeMode = "BOTH";
-    if (i > 1) {
+    if (i > 1 && i !== 16) {
       const r = rand();
       tradeMode = r < 0.25 ? "VND" : r < 0.40 ? "CREDIT" : r < 0.45 ? "BARTER" : "BOTH";
     }
@@ -54,11 +76,12 @@ export function seedListings(db, { students, balances, recordLedger }) {
 
     const spotId = pick([2, 3, 4, 5, 1, 6, 7]);
     const slug = `${course.slug}-tin-${i}`;
+    const imageUrl = resolveRealisticSeedImage(category, course, title);
     insListing.run(
       i, seller.id, course.id, spotId, slug, title,
       `Tình trạng thực tế sạch đẹp, nhận giao trực tiếp tại điểm hẹn trường HCMUTE cho môn ${course.course_code}.`,
       category, randInt(75, 98), tradeMode, priceVnd, priceCredit,
-      isBoosted, boostExp, `/images/sample-${category.toLowerCase()}.webp`, createdAt, createdAt
+      isBoosted, boostExp, imageUrl, createdAt, createdAt
     );
 
     listings.push({ id: i, seller_id: seller.id, course, preferred_spot_id: spotId, category, trade_mode: tradeMode, price_vnd: priceVnd, price_credit: priceCredit });

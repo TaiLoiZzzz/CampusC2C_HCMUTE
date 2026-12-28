@@ -1,3 +1,7 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { CREDIT_RULES } from "../config/constants.js";
 import { runImmediateTx } from "../db/transaction.js";
 import { logAudit } from "../middleware/auditLogger.js";
@@ -9,6 +13,57 @@ import * as userRepo from "../repositories/userRepository.js";
 import { expireOverdueVietQrOrders } from "./orderExpireService.js";
 import { AppError } from "../utils/AppError.js";
 import { nowIso, parsePositiveId } from "../utils/response.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const LISTING_UPLOAD_DIR = path.resolve(__dirname, "../../uploads/listings");
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+
+function detectImageExtension(buf) {
+  if (!buf || buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return ".jpg";
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return ".png";
+  }
+  if (
+    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buf.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return ".webp";
+  }
+  return null;
+}
+
+export function uploadListingImage(body) {
+  const dataUrl = typeof body?.data_url === "string" ? body.data_url.trim() : "";
+  const match = dataUrl.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!match) {
+    throw new AppError(400, "INVALID_FILE_TYPE", "Chỉ chấp nhận tệp ảnh thật (.jpg, .png, .webp).");
+  }
+
+  const buf = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
+  if (buf.length < 64 || buf.length > MAX_UPLOAD_BYTES) {
+    throw new AppError(400, "INVALID_FILE_SIZE", "Dung lượng ảnh phải từ 64 byte đến tối đa 3MB.");
+  }
+
+  const ext = detectImageExtension(buf);
+  if (!ext) {
+    throw new AppError(400, "INVALID_FILE_TYPE", "Nội dung tệp không phải ảnh JPEG/PNG/WebP hợp lệ.");
+  }
+
+  fs.mkdirSync(LISTING_UPLOAD_DIR, { recursive: true });
+  const fileName = `${crypto.randomUUID()}${ext}`;
+  fs.writeFileSync(path.join(LISTING_UPLOAD_DIR, fileName), buf);
+  return { image_url: `/uploads/listings/${fileName}`, size_bytes: buf.length };
+}
 
 // b2: danh sach tin dang active, don don vietqr qua 15p truoc & chan ?seller_id=me khi chua login
 export function listActiveListings(db, query, currentUser) {

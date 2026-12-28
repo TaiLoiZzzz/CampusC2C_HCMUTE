@@ -9,5 +9,6 @@ export function listListings(req, res) {
 }
 
 export const getListingDetail = (req, res) => sendOk(res, listingService.getListingDetail(getDb(), req.params.slug));
+export const uploadImage = (req, res) => sendOk(res, listingService.uploadListingImage(req.body), 201);
 export const createListing = (req, res) => sendOk(res, { listing: listingService.createListing(getDb(), req.user.id, req.validated) }, 201);
 export const boostListing = (req, res) => sendOk(res, listingService.boostListing(getDb(), req.user.id, req.paramId, getClientIp(req)));

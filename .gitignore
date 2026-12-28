@@ -17,6 +17,10 @@ backend/data/*.db
 backend/data/*.db-wal
 backend/data/*.db-shm
 
+# Runtime uploaded images
+backend/uploads/listings/*
+!backend/uploads/listings/.gitkeep
+
 # Next.js / Build / Logs
 frontend/.next/
 out/
@@ -29,3 +33,4 @@ Thumbs.db
 design/dot1_*.md
 design/dot2_*.md
 design/dot2/
+z.dochoi

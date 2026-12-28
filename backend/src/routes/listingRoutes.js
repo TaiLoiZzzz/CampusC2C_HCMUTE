@@ -7,6 +7,7 @@ import { createListingSchema } from "../validators/listingValidator.js";
 // b2, b3, b5, b6: tim kiem tin, chi tiet tin, dang tin moi va paid boost
 const r = express.Router();
 r.get("/", optionalAuth, ctrl.listListings);
+r.post("/upload-image", requireVerifiedStudent, ctrl.uploadImage);
 r.get("/:slug", ctrl.getListingDetail);
 r.post("/", requireVerifiedStudent, validateBody(createListingSchema), ctrl.createListing);
 r.post("/:id/boost", requireVerifiedStudent, validateIdParam(), ctrl.boostListing);
