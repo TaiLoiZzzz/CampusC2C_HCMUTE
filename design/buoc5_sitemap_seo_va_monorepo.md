@@ -69,17 +69,24 @@ E:\TMDTT\
 │   ├── data\campus_c2c.db        # File SQLite sinh từ schema + seed 20 tuần
 │   ├── scripts\
 │   │   ├── initDb.js             # Chạy schema.sql 12 bảng + WAL
-│   │   └── seed.js               # Sinh dữ liệu 20 tuần chuẩn DFA [SV3]
+│   │   ├── masterData.js         # 5 Khoa, 30 Học phần, 7 Điểm hẹn
+│   │   ├── seed.js               # Điều phối seed 20 tuần [SV3]
+│   │   ├── seed\                 # rng.js, seedUsersReferrals.js, seedListings.js, seedOrdersEvents.js, seedAuditSamples.js
+│   │   ├── verifyDb.js           # Kiểm tra 4 bất biến dữ liệu & Bảng 3.3
+│   │   └── testSecurity.js       # Bộ kiểm thử 13 ca E2E & Bảo mật Chương 7
 │   └── src\
-│       ├── app.js                # Express app + 6 lớp bảo mật
-│       ├── server.js             # Khởi động HTTP :4000 + Cron 60s
-│       ├── db\
-│       │   ├── connection.js     # Mở SQLite kèm 3 PRAGMA bắt buộc
-│       │   └── schema.sql        # DDL 12 bảng từ Bước 2
-│       ├── middleware\           # auth.js, rateLimit.js, sanitize.js, latencyTracker.js
-│       ├── services\             # hmac.js, pdfReceipt.js, orderService.js, analyticsService.js
+│       ├── app.js                # Express app + pipeline bảo mật + errorHandler
+│       ├── server.js             # Khởi động HTTP :4000 + kiểm tra env/fonts + Cron 60s
+│       ├── config\               # constants.js (quy tắc Credit/Trust/TTL/TradeMode)
+│       ├── db\                   # connection.js (3 PRAGMA), transaction.js, schema.sql (12 bảng)
+│       ├── middleware\           # auth.js, rateLimit.js, sanitize.js, validate.js, auditLogger.js, latencyTracker.js, errorHandler.js
+│       ├── validators\           # Zod schemas tách biệt theo 5 miền
+│       ├── repositories\         # Tầng DAO 100% Prepared Statements (user, ledger, listing, order, payment, analytics...)
+│       ├── services\             # Tầng Use-Case & Nghiệp vụ (auth, listing, order, payment, admin, analytics, hmac, pdfReceipt)
+│       ├── controllers\          # Adapter HTTP siêu mỏng (nhận req.validated, trả sendOk)
 │       ├── jobs\                 # expireVietQr.js (Cron TTL 15 phút)
-│       └── routes\               # auth, referrals, catalog, listings, orders, payments, reviews, events, admin, analytics
+│       ├── utils\                # AppError.js, response.js
+│       └── routes\               # 10 router tách 1-1 tài nguyên + index.js gom 30 API
 └── frontend\                     # Next.js App Router + Tailwind + ECharts + Leaflet [SV2 + SV3]
     ├── package.json
     ├── .env.local.example
@@ -97,6 +104,6 @@ E:\TMDTT\
         └── lib\                  # api.ts, seo.ts, tracker.ts
 ```
 
-- **`SV1` (Backend Core & Security):** `db/`, `middleware/`, `services/` (`hmac.js`, `pdfReceipt.js`, `orderService.js`), `jobs/expireVietQr.js`, `routes/` (Nhóm A, B, C, E1–E3).
+- **`SV1` (Backend Core & Security):** `config/`, `db/`, `middleware/`, `validators/`, `repositories/`, `services/` (`hmacService.js`, `pdfReceiptService.js`, `orderService.js`, `paymentService.js`, `authService.js`, `listingService.js`, `adminService.js`), `jobs/expireVietQr.js`, `controllers/`, `routes/` (Nhóm A, B, C, E1–E3).
 - **`SV2` (Frontend Web, SEO SSR & Marketing):** `app/(public)/`, `sitemap.ts`, `robots.ts`, `(student)` (`dang-ky`, `dang-nhap`, `dang-tin`, `don-hang`, `tai-khoan`), `components/MeetupMap`, `lib/seo.ts`, `lib/tracker.ts`.
-- **`SV3` (Data Simulation & BI Dashboard):** `backend/scripts/seed.js` (20 tuần), `backend/src/services/analyticsService.js`, `routes/analytics.js`, `frontend/src/app/admin/dashboard/`, `components/BiDashboard`.
+- **`SV3` (Data Simulation & BI Dashboard):** `backend/scripts/seed.js` & `scripts/seed/*` (20 tuần), `backend/src/repositories/analyticsRepository.js`, `backend/src/services/analyticsService.js`, `analyticsRoutes.js`, `frontend/src/app/admin/dashboard/`, `components/BiDashboard`.

@@ -81,7 +81,7 @@ Client Request (Next.js / Browser / Webhook / Postman)
    - `express.json({ limit: '1mb' })` chặn payload phình to gây DoS.
 2. **Rate Limiting phân tầng (`express-rate-limit`):**
    - `/api/auth/register`, `/api/auth/verify-otp`, `/api/auth/login`, `/api/referrals/track`: tối đa **`10 request / 15 phút / IP`** (chống brute-force OTP/mật khẩu và spam click link giới thiệu).
-   - Các API `/api/*` còn lại: tối đa **`120 request / phút / IP`**.
+   - Các API `/api/*` còn lại: tối đa **`600 lượt đọc`** và **`120 lượt ghi / phút / IP`**; tải ảnh tối đa **`20 lần / 15 phút / tài khoản`**.
    - Nếu vượt ngưỡng, trả `HTTP 429 Too Many Requests` (`code: 'RATE_LIMITED'`).
 3. **Middleware Phân quyền 3 Actor (RBAC):**
    - `optionalAuth`: Đọc JWT nếu có (dùng cho `POST /api/events` gắn `user_id` nếu đã đăng nhập, `NULL` nếu là `Guest`).
@@ -397,6 +397,14 @@ Client Request (Next.js / Browser / Webhook / Postman)
 #### C10. `POST /api/orders/:id/dispute` *(Owner `buyer_id`)*
 - **Request Body:** `{ "reason_note": "Sách thực tế bị rách bìa và thiếu 20 trang cuối." }`
 - **Logic:** Kiểm tra `order.buyer_id === req.user.id` và `order.status === 'MEETUP_SCHEDULED'`. Cập nhật `orders`: `status = 'DISPUTED'`, `cancel_reason = 'CONDITION_MISMATCH'`. Toàn bộ tiền `VND_QR` (`SUCCESS`) hoặc `CREDIT_SWAP` (`ESCROW_LOCK`) giữ nguyên đóng băng chờ Admin phân xử ở `E3`.
+
+#### C11. `POST /api/orders/:id/cancel` *(Participant `buyer`/`seller`)*
+- **Request Body:** không có.
+- **Logic `BEGIN IMMEDIATE`:**
+  1. Kiểm tra người gọi thuộc đơn hàng và `order.status IN ('PENDING', 'CONFIRMED', 'PAID_ESCROW', 'MEETUP_SCHEDULED')`.
+  2. Đơn `MEETUP_SCHEDULED` chỉ được hủy trước giờ hẹn ít nhất 30 phút, muộn hơn trả `400 CANCEL_TOO_LATE` (dùng `C9` hoặc `C10`).
+  3. Chuyển `orders`: `status = 'CANCELLED'`, `cancel_reason = 'USER_CANCEL'`, ghi `audit_logs` (`ORDER_CANCELLED`). Không trừ `trust_score`.
+  4. Hoàn tiền `VND_QR` hoặc `CREDIT_SWAP` như `C9`, mở lại tin đăng về `ACTIVE`.
 
 ---
 

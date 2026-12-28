@@ -30,7 +30,7 @@ Nền tảng thương mại điện tử C2C kết hợp giao nhận trực ti�
 | :--- | :--- | :--- |
 | Frontend | Next.js `15.5` (App Router), React `19`, TypeScript `5.8`, Tailwind CSS `3.4` | Giao diện SSR chuẩn Technical SEO (`metadata`, Canonical, Open Graph, JSON-LD, `robots.txt`, `sitemap.xml`), luồng mua bán C2C và trang quản trị BI |
 | Trực quan hóa & Bản đồ | Apache ECharts `5.6`, Leaflet `1.9.4`, QRCode | Biểu đồ Heatmap cung cầu, biểu đồ mạng lưới liên khoa, bản đồ 7 điểm hẹn campus và render mã QR trực tiếp trên trình duyệt |
-| Backend API | Node.js (ESM), Express `4.21` | REST API 30 endpoints theo kiến trúc phân lớp: `routes -> middleware -> validators -> controllers -> services -> repositories -> db` |
+| Backend API | Node.js (ESM), Express `4.21` | REST API 31 endpoints theo kiến trúc phân lớp: `routes -> middleware -> validators -> controllers -> services -> repositories -> db` |
 | Cơ sở dữ liệu | SQLite (`better-sqlite3`), chế độ `WAL`, khóa ngoại `FOREIGN KEY`, transaction `BEGIN IMMEDIATE` | Lưu trữ 12 bảng chuẩn hóa, đảm bảo toàn vẹn tồn kho độc bản (`quantity = 1`) và sổ cái tài chính bất biến |
 | Bảo mật & Tích hợp | `jsonwebtoken`, `bcryptjs`, `zod`, `helmet`, `express-rate-limit`, `sanitize-html`, `pdfkit`, `nodemailer` | Xác thực JWT qua `HttpOnly` Cookie, chống XSS/CSRF/Brute-force, tạo biên nhận PDF, gửi OTP qua SMTP hoặc Sandbox Preview |
 
@@ -52,7 +52,8 @@ TMDTT/
 |   |   |-- testSecurity.js     # Kiem thu bao mat (Auth, HMAC, Race Condition, RBAC)
 |   |   |-- testFullE2E.js      # Kiem thu luong nghiep vu E2E 28 ca
 |   |   |-- testDeepStress.js   # Kiem thu tai va do sau nghiep vu
-|   |   `-- testJourneyAndApis.js # Kiem thu hanh trinh nguoi dung va 30 endpoint
+|   |   |-- testJourneyAndApis.js # Kiem thu hanh trinh nguoi dung va 30 endpoint
+|   |   `-- testOrderCancel.js  # Kiem thu huy don, tin thay the va gioi han truy cap
 |   |-- src/
 |   |   |-- config/constants.js # Tham so nghiep vu (Credit, Trust, TTL, VietQR)
 |   |   |-- controllers/        # Dieu phoi HTTP request/response
@@ -60,7 +61,7 @@ TMDTT/
 |   |   |-- jobs/               # Tac vu nen tu dong huy don VietQR qua han 15 phut
 |   |   |-- middleware/         # JWT Cookie, Rate Limit, Sanitize, Zod, Audit, Latency
 |   |   |-- repositories/       # Tang truy van SQL tach biet khoi business logic
-|   |   |-- routes/             # Dinh nghia 30 endpoint API (/api/*)
+|   |   |-- routes/             # Dinh nghia 31 endpoint API (/api/*)
 |   |   |-- services/           # Xu ly nghiep vu, HMAC-SHA256, PDFKit, Mailer, BI
 |   |   |-- utils/              # AppError va response formatter chuan hoa
 |   |   |-- validators/         # Schema kiem tra du lieu dau vao bang Zod
@@ -145,6 +146,9 @@ Chi tiết biến môi trường **Backend (`backend/.env`)**:
 | `WEBHOOK_HMAC_SECRET` | `...` | Khóa bí mật ký xác thực webhook VietQR Sandbox (bắt buộc) |
 | `QR_HMAC_SECRET` | `...` | Khóa bí mật ký payload QR bàn giao O2O (bắt buộc) |
 | `AUTH_RATE_LIMIT_MAX` | `30` | Số request tối đa trong cửa sổ giới hạn cho nhóm endpoint xác thực |
+| `API_READ_RATE_LIMIT_MAX` | `600` | Số request đọc (`GET`) tối đa mỗi phút của một IP |
+| `API_WRITE_RATE_LIMIT_MAX` | `120` | Số request ghi tối đa mỗi phút của một IP |
+| `UPLOAD_RATE_LIMIT_MAX` | `20` | Số lần tải ảnh tối đa trong 15 phút của một tài khoản |
 | `SMTP_MODE` | `sandbox_preview` | `sandbox_preview` để xem trước OTP ở log/sandbox hoặc `smtp` để gửi Gmail thực |
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.gmail.com`, `587` | Máy chủ và cổng SMTP gửi email OTP |
 | `SMTP_USER`, `SMTP_PASS` | - | Tài khoản và App Password khi bật gửi mail thực |
@@ -223,7 +227,7 @@ Sau khi chạy `npm run reset-db`, cơ sở dữ liệu cung cấp sẵn các t�
 | `/admin/dashboard` | CSR (Admin) | Bảng điều khiển quản trị BI (6 nhóm KPI, 5 biểu đồ ECharts & Leaflet, Drill-down dữ liệu, kiểm duyệt & phân xử) |
 | `/robots.txt`, `/sitemap.xml` | SSR | Điều hướng trình thu thập dữ liệu tìm kiếm, chặn index trang riêng tư/quản trị |
 
-### Tổng hợp 30 Endpoint REST API Backend (`/api`)
+### Tổng hợp 31 Endpoint REST API Backend (`/api`)
 
 - **Phân hệ Xác thực & Tiếp thị giới thiệu (`authRoutes.js`, `referralRoutes.js`)**:
   - `POST /api/auth/register` -- Đăng ký tài khoản `.edu.vn` và sinh mã OTP
@@ -246,6 +250,7 @@ Sau khi chạy `npm run reset-db`, cơ sở dữ liệu cung cấp sẵn các t�
   - `GET /api/orders/:id` -- Chi tiết đơn hàng, lịch sử giao dịch VietQR và trạng thái bàn giao
   - `POST /api/orders` -- Đặt mua giữ chỗ nguyên tử (`BEGIN IMMEDIATE`), khóa tin đăng tránh tranh chấp tồn kho `409`
   - `PATCH /api/orders/:id/confirm` -- Người bán xác nhận lịch hẹn và phát hành token QR bàn giao
+  - `POST /api/orders/:id/cancel` -- Người mua hoặc người bán hủy đơn, hoàn tiền/Credit và mở lại tin; đơn đã chốt lịch chỉ hủy được trước giờ hẹn 30 phút
   - `GET /api/orders/:id/receipt.pdf` -- Xuất biên nhận đơn hàng định dạng PDF có nhúng mã QR và tiếng Việt Unicode
   - `POST /api/orders/:id/handover-verify` -- Xác minh chữ ký `HMAC-SHA256` của token QR lúc nhận hàng và giải ngân
   - `POST /api/orders/:id/cancel-noshow` -- Báo cáo hủy hẹn do đối tác không tới, trừ điểm uy tín và hoàn trả ký quỹ
@@ -272,7 +277,7 @@ Sau khi chạy `npm run reset-db`, cơ sở dữ liệu cung cấp sẵn các t�
 - **Xác thực và Chống lạm dụng**:
   - JWT ký bằng `JWT_SECRET`, lưu trữ trong Cookie `HttpOnly` (`campus_c2c_token`) giúp ngăn kịch bản JavaScript đọc trộm phiên từ XSS.
   - Bắt buộc xác thực email `.edu.vn` bằng OTP 6 chữ số (`otp_code_hash` bằng bcrypt, hết hạn sau `10` phút) trước khi mở khóa tính năng đăng tin và giao dịch O2O.
-  - Áp dụng `helmet`, `cors` (whitelist `FRONTEND_URL` với `credentials: true`), `sanitize-html` làm sạch nội dung nhập, `Zod` validate nghiêm ngặt đầu vào và `express-rate-limit` riêng biệt cho luồng Auth (`authLimiter`) và toàn API (`apiLimiter`).
+  - Áp dụng `helmet`, `cors` (whitelist `FRONTEND_URL` với `credentials: true`), `sanitize-html` làm sạch nội dung nhập, `Zod` validate nghiêm ngặt đầu vào và `express-rate-limit` riêng biệt cho luồng Auth (`authLimiter`) cho lượt đọc và lượt ghi (`apiReadLimiter`, `apiWriteLimiter`) và tải ảnh (`uploadLimiter`). Trang SSR chuyển tiếp `X-Forwarded-For` để giới hạn tính theo từng người xem.
 - **Chống Race Condition và Sai lệch tài chính**:
   - Toàn bộ thao tác giữ chỗ tin đăng (`POST /api/orders`), chi tiêu Credit (`boostListing`), giải ngân (`verifyHandover`) và hoàn tiền (`resolveDispute`, `hideListing`, `expireVietQr`) đều bọc trong transaction độc quyền `BEGIN IMMEDIATE` của SQLite nhằm triệt tiêu lỗi bán trùng (`STOCK_RACE`) và kẹt số dư âm.
 - **Xác thực chữ ký HMAC-SHA256 và Idempotency**:
@@ -303,7 +308,10 @@ npm run test:deep
 # 5. Kiem thu hanh trinh nguoi dung va du 30 API endpoints
 npm run test:journey
 
-# Chay tong hop verify-db, test:full, test:deep va test:journey
+# 6. Kiem thu huy don, tin thay the va gioi han truy cap
+npm run test:cancel
+
+# Chay tong hop verify-db, test:full, test:deep, test:journey va test:cancel
 npm run test:all
 ```
 
