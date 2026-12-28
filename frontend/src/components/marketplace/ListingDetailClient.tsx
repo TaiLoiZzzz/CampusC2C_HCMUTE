@@ -5,7 +5,7 @@ import { MapPin } from "lucide-react";
 import { MeetupMapDynamic } from "@/components/maps/MeetupMapDynamic";
 import { CATEGORY_LABELS } from "@/lib/constants";
 import { formatDateTimeVi, resolveListingImage } from "@/lib/formatters";
-import type { AggregateRating, ListingDetail, MeetupSpot, SellerReviewItem } from "@/types";
+import type { AggregateRating, ListingCardItem, ListingDetail, MeetupSpot, SellerReviewItem } from "@/types";
 import { BuyBox } from "./BuyBox";
 import { ListingCard } from "./ListingCard";
 
@@ -14,16 +14,7 @@ interface ListingDetailClientProps {
   aggregateRating: AggregateRating;
   reviews: SellerReviewItem[];
   spots: MeetupSpot[];
-  alternatives: {
-    id: number;
-    slug: string;
-    title: string;
-    condition_percent: number;
-    trade_mode: ListingDetail["trade_mode"];
-    price_vnd: number;
-    price_credit: number;
-    image_url: string | null;
-  }[];
+  alternatives: ListingCardItem[];
 }
 
 export function ListingDetailClient({
@@ -149,33 +140,7 @@ export function ListingDetailClient({
           </h2>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {alternatives.map((alt) => (
-              <ListingCard
-                key={alt.id}
-                item={{
-                  id: alt.id,
-                  slug: alt.slug,
-                  title: alt.title,
-                  category: detail.category,
-                  condition_percent: alt.condition_percent,
-                  trade_mode: alt.trade_mode,
-                  price_vnd: alt.price_vnd,
-                  price_credit: alt.price_credit,
-                  quantity: 1,
-                  status: "ACTIVE",
-                  is_boosted: 0,
-                  boost_expires_at: null,
-                  image_url: alt.image_url,
-                  created_at: detail.created_at,
-                  course_code: detail.course_code,
-                  spot_code: detail.spot_code,
-                  spot_name: detail.spot_name,
-                  zone_type: detail.zone_type,
-                  seller_id: detail.seller_id,
-                  seller_name: "Sinh viên HCMUTE",
-                  seller_faculty: detail.seller_faculty,
-                  seller_trust: 100,
-                }}
-              />
+              <ListingCard key={alt.id} item={alt} />
             ))}
           </div>
         </section>

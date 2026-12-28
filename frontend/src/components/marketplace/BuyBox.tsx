@@ -11,7 +11,7 @@ import { formatCredit, formatVnd } from "@/lib/formatters";
 import { getOrCreateSessionId, getStoredUtm, trackFunnelEvent } from "@/lib/utmTracker";
 import { useAuth } from "@/providers/AuthProvider";
 import type {
-  ListingAlternative,
+  ListingCardItem,
   ListingDetail,
   MeetupSpot,
   OrderBase,
@@ -52,7 +52,7 @@ export function BuyBox({ listing, spots, selectedSpotId, onSelectSpotId }: BuyBo
   const [conflictState, setConflictState] = useState<{
     open: boolean;
     message: string;
-    alternatives: ListingAlternative[];
+    alternatives: ListingCardItem[];
   }>({ open: false, message: "", alternatives: [] });
 
   const trackedProductViewRef = useRef(false);
@@ -116,7 +116,7 @@ export function BuyBox({ listing, spots, selectedSpotId, onSelectSpotId }: BuyBo
       if (err instanceof ApiClientError) {
         if (err.status === 409 && err.code === "STOCK_RACE_CONFLICT") {
           const alts = Array.isArray(err.details?.alternative_listings)
-            ? (err.details.alternative_listings as ListingAlternative[])
+            ? (err.details.alternative_listings as ListingCardItem[])
             : [];
           setConflictState({ open: true, message: err.message, alternatives: alts });
           return;

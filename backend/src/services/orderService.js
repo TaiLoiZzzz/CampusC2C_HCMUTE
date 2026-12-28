@@ -117,7 +117,7 @@ export function placeOrder(db, buyerId, d, ip) {
     // khoa nguyen tu: chi cho 1 don duy nhat chuyen ACTIVE -> RESERVED
     const now = nowIso();
     if (!listingRepo.lockActiveForOrder(db, listing.id, now)) {
-      const alts = listingRepo.findAlternativesByCourse(db, listing.course_id, listing.id);
+      const alts = listingRepo.findAlternativesByCourse(db, listing.course_id, listing.id, now);
       throw AppError.withRollbackAudit(
         new AppError(409, "STOCK_RACE_CONFLICT", "Tài liệu vừa được sinh viên khác đặt giữ trước bạn.", { alternative_listings: alts }),
         (conn) => logAudit(conn, { actorId: buyerId, action: "RACE_CONDITION_BLOCKED", severity: "LOW", targetType: "listing", targetId: listing.id, ipAddress: ip })

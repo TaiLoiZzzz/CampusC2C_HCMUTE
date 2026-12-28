@@ -38,17 +38,6 @@ export interface ListingCardItem {
   seller_verified?: number;
 }
 
-export interface ListingAlternative {
-  id: number;
-  slug: string;
-  title: string;
-  condition_percent: number;
-  trade_mode: TradeMode;
-  price_vnd: number;
-  price_credit: number;
-  image_url: string | null;
-}
-
 export interface ListingDetail {
   id: number;
   seller_id: number;
@@ -101,5 +90,5 @@ export interface ListingDetailResponse {
   listing: ListingDetail;
   aggregate_rating: AggregateRating;
   reviews: SellerReviewItem[];
-  alternative_listings: ListingAlternative[];
+  alternative_listings: ListingCardItem[];
 }

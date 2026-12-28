@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, X } from "lucide-react";
 import { formatCredit, formatVnd, resolveListingImage } from "@/lib/formatters";
-import type { ListingAlternative } from "@/types";
+import type { ListingCardItem } from "@/types";
 
 interface ConflictModal409Props {
   open: boolean;
   message: string;
-  alternatives: ListingAlternative[];
+  alternatives: ListingCardItem[];
   onClose: () => void;
 }
 
@@ -64,7 +64,7 @@ export function ConflictModal409({ open, message, alternatives, onClose }: Confl
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <img
-                      src={resolveListingImage(alt.image_url)}
+                      src={resolveListingImage(alt.image_url, alt.category)}
                       alt={alt.title}
                       className="h-12 w-16 shrink-0 rounded-lg object-cover"
                     />
@@ -75,6 +75,9 @@ export function ConflictModal409({ open, message, alternatives, onClose }: Confl
                         {alt.trade_mode === "CREDIT"
                           ? formatCredit(alt.price_credit)
                           : formatVnd(alt.price_vnd)}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-[#475569]">
+                        {alt.seller_name} • {alt.spot_name}
                       </p>
                     </div>
                   </div>

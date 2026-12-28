@@ -99,13 +99,19 @@ export function findSellerReviews(db, sellerId, limit = 5) {
   return { agg, reviews };
 }
 
-// goi y toi da 3 mon khac cung mon hoc khi bi tranh chap 409 conflict
-export function findAlternativesByCourse(db, courseId, excludeId, limit = 3) {
+// goi y toi da 3 mon khac cung mon hoc khi bi tranh chap 409 conflict, du thong tin de ve the tin
+export function findAlternativesByCourse(db, courseId, excludeId, now, limit = 3) {
   return db.prepare(`
-    SELECT id, slug, title, condition_percent, trade_mode, price_vnd, price_credit, image_url
-    FROM listings WHERE course_id = ? AND id != ? AND status = 'ACTIVE' AND quantity = 1
-    ORDER BY CASE WHEN is_boosted = 1 AND (boost_expires_at IS NULL OR boost_expires_at > strftime('%Y-%m-%dT%H:%M:%SZ','now')) THEN 1 ELSE 0 END DESC, id DESC LIMIT ?
-  `).all(courseId, excludeId, limit);
+    SELECT l.id, l.slug, l.title, l.category, l.condition_percent, l.trade_mode, l.price_vnd, l.price_credit,
+           l.quantity, l.status, ${ACTIVE_BOOST_EXPR} AS is_boosted, l.boost_expires_at, l.image_url, l.created_at,
+           c.course_code, m.code AS spot_code, m.name AS spot_name, m.zone_type,
+           u.id AS seller_id, u.full_name AS seller_name, u.trust_score AS seller_trust, f.code AS seller_faculty
+    FROM listings l
+    JOIN courses c ON c.id = l.course_id JOIN meetup_spots m ON m.id = l.preferred_spot_id
+    JOIN users u ON u.id = l.seller_id JOIN faculties f ON f.id = u.faculty_id
+    WHERE l.course_id = ? AND l.id != ? AND l.status = 'ACTIVE' AND l.quantity = 1
+    ORDER BY ${ACTIVE_BOOST_EXPR} DESC, l.id DESC LIMIT ?
+  `).all(now, courseId, excludeId, now, limit);
 }
 
 // insert tin moi voi slug tam roi cap nhat slug chuan kem id cuoi cho khoi trung
